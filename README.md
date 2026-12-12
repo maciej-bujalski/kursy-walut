@@ -145,6 +145,7 @@ npm run dev                        # podgląd na http://localhost:5173
 `uv run python -m kursy.eksport` zapisuje do `eksport/` (średnik, przecinek dziesiętny, UTF-8):
 `kursy.csv` (kurs średni, kupno, sprzedaż, marża dziennie), `sygnal.csv`, `prognozy.csv`, `backtest.csv`
 (metryki) i `backtest_prognozy.csv` (każda prognoza z backtestu z rzeczywistym kursem, do wykresu „prognoza a rzeczywistość”).
+Instrukcja raportu, miary DAX i motywy: [`powerbi/`](powerbi/INSTRUKCJA.md).
 
 ## Dane
 

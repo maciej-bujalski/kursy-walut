@@ -1,0 +1,76 @@
+// =====================================================================================
+//  Miary DAX dla raportu "Kursy walut"
+//  Model: waluty (1) -> kursy, sygnal, prognozy, backtest, backtest_prognozy (wiele) po [waluta]
+//  Miary wklejasz do pustej tabeli "_Miary" (Wprowadz dane -> pusta tabela), kazda przez Nowa miara.
+// =====================================================================================
+
+// ---------- Kursy ----------
+
+Kurs ostatni =
+    VAR ostatnia = MAX ( kursy[data] )
+    RETURN CALCULATE ( AVERAGE ( kursy[kurs] ), kursy[data] = ostatnia )
+// Format: 0,0000
+
+Zmiana od początku okresu % =
+    VAR pierwsza = MIN ( kursy[data] )
+    VAR ostatnia = MAX ( kursy[data] )
+    VAR k0 = CALCULATE ( AVERAGE ( kursy[kurs] ), kursy[data] = pierwsza )
+    VAR k1 = CALCULATE ( AVERAGE ( kursy[kurs] ), kursy[data] = ostatnia )
+    RETURN DIVIDE ( k1 - k0, k0 )
+// Okres = to, co wybierzesz fragmentatorem daty. Format: +0,0%;-0,0%
+
+Marża średnia % =
+    AVERAGE ( kursy[marza_proc] ) / 100
+// Roznica sprzedaz - kupno w tabeli C NBP. Format: 0,00%
+
+// ---------- Backtest (z tabeli backtest_prognozy: kazda prognoza osobno) ----------
+
+MAE =
+    AVERAGEX ( backtest_prognozy, ABS ( backtest_prognozy[prognoza] - backtest_prognozy[rzeczywisty] ) )
+// Sredni blad w zlotych. Format: 0,0000
+
+MAPE =
+    AVERAGEX (
+        backtest_prognozy,
+        DIVIDE ( ABS ( backtest_prognozy[prognoza] - backtest_prognozy[rzeczywisty] ), backtest_prognozy[rzeczywisty] )
+    )
+// Format: 0,00%
+
+MAE naiwny =
+    CALCULATE ( [MAE], backtest_prognozy[model] = "naiwny" )
+// Ten sam horyzont i waluta (z kontekstu), ale zawsze model naiwny
+
+Błąd względem naiwnego =
+    DIVIDE ( [MAE], [MAE naiwny] ) - 1
+// Ujemny = model lepszy od naiwnego. W macierzy model x horyzont: formatowanie warunkowe
+// (niebieski ponizej 0, bursztynowy powyzej 0). Format: +0,0%;-0,0%
+
+Pokrycie 80% =
+    AVERAGEX (
+        backtest_prognozy,
+        IF (
+            backtest_prognozy[rzeczywisty] >= backtest_prognozy[dolny80]
+                && backtest_prognozy[rzeczywisty] <= backtest_prognozy[gorny80],
+            1, 0
+        )
+    )
+// Powinno wyjsc blisko 80%. Format: 0%
+
+Pokrycie 95% =
+    AVERAGEX (
+        backtest_prognozy,
+        IF (
+            backtest_prognozy[rzeczywisty] >= backtest_prognozy[dolny95]
+                && backtest_prognozy[rzeczywisty] <= backtest_prognozy[gorny95],
+            1, 0
+        )
+    )
+
+Liczba prognoz =
+    COUNTROWS ( backtest_prognozy )
+
+// ---------- Kolumna obliczeniowa w backtest_prognozy (Nowa kolumna) ----------
+
+data_docelowa =
+    // Przyblizenie: h sesji to ok. h * 7/5 dni kalendarzowych (bez swiat)
+    backtest_prognozy[data_prognozy] + ROUND ( backtest_prognozy[h] * 7 / 5, 0 )
