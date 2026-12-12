@@ -98,7 +98,7 @@ i dla roku dawała 65% zamiast 80%; całą historię wybrałem na podstawie tego
 więc to wynik dopasowany do tego okresu, a nie niezależny test.
 
 ![Prognoza na rok](docs/prognoza.jpg)
-![Backtest w aplikacji](docs/backtest.jpg)
+![Backtest w aplikacji, jasny motyw](docs/jasny.jpg)
 
 ## Jak to działa
 

@@ -11,6 +11,8 @@ describe("formaty polskie", () => {
     expect(procent(0.84, 2, true)).toBe("+0,84%");
     expect(procent(-1.5, 1, true)).toBe("−1,5%");
     expect(procent(12, 0)).toBe("12%");
+    expect(procent(0.04, 1, true)).toBe("0,0%");
+    expect(procent(-0.04, 1, true)).toBe("0,0%");
   });
   it("data po polsku", () => {
     expect(data("2026-12-11")).toBe("11 grudnia 2026");

@@ -11,7 +11,7 @@ export function liczba(x: number, miejsca = 2): string {
 }
 
 export function procent(x: number, miejsca = 1, zeZnakiem = false): string {
-  const plus = zeZnakiem && x > 0 ? "+" : "";
+  const plus = zeZnakiem && Number(x.toFixed(miejsca)) > 0 ? "+" : "";
   return plus + liczba(x, miejsca) + "%";
 }
 
