@@ -51,6 +51,8 @@ dnia z percentylem 90-dniowym ≤ 20, a jeśli taki dzień nie nadejdzie, ostatn
 Średnio wychodzi minimalnie taniej (poza CZK), ale różnice to ułamki procenta, mniejsze niż marża kantoru NBP (ok. 2%),
 a strategia częściej przegrywa lub remisuje, niż wygrywa. Wskaźnik opisuje więc położenie kursu, a nie przewiduje jego ruchu.
 
+![Analizy historyczne](docs/analizy.jpg)
+
 ## Prognozy i backtest
 
 Modele (wszystkie na logarytmie kursu):
