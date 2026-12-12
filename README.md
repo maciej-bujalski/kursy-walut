@@ -20,7 +20,7 @@ Nie ma serwera: dane i prognozy liczy co dzień GitHub Actions, a strona leży n
 |---|---|
 | Inżynieria danych | przyrostowe pobieranie tabel A i C z API NBP (kawałki po 93 dni, ponawianie przy błędach), historia od 2012 r. w CSV, kontrola jakości (duplikaty, luki, skoki kursu, kupno < sprzedaż), harmonogram w GitHub Actions, wdrożenie na Pages |
 | Analiza danych | położenie kursu (percentyle), odchylenie od średnich, marża kantoru NBP, efekt dnia tygodnia, ocena „czy czekanie na niski kurs pomagało” |
-| Modelowanie | 6 modeli prognoz, backtest z przesuwanym punktem startu, test Diebolda-Mariano z poprawką Neweya-Westa, kalibracja przedziałów niepewności |
+| Modelowanie | 8 modeli prognoz (w tym 2 na 15 czynnikach rynkowych), backtest z przesuwanym punktem startu, test Diebolda-Mariano z poprawką Neweya-Westa, kalibracja przedziałów niepewności |
 | Aplikacja | statyczna PWA (Vite + TypeScript), wykresy SVG bez bibliotek, ciemny i jasny motyw, układ na telefon, tablet i komputer, tryb offline |
 | Power BI | `uv run python -m kursy.eksport`: tabele CSV gotowe do raportu |
 
@@ -62,7 +62,8 @@ Modele (wszystkie na logarytmie kursu):
 - **średnia z 21 dni**;
 - **powrót do średniej**: AR(1) wokół średniej z 3 lat;
 - **ETS**: wygładzanie wykładnicze Holta z tłumionym trendem (statsmodels);
-- **kombinacja**: średnia z modelu naiwnego, AR(1) i ETS.
+- **kombinacja**: średnia z modelu naiwnego, AR(1) i ETS;
+- **czynniki: regresja liniowa** i **czynniki: gradient boosting**: przewidują zmianę kursu z 15 zmiennych (niżej).
 
 Przedziały niepewności 80% i 95% pochodzą z empirycznego rozkładu zmian kursu w h dni z całej historii
 (od 2012 r., w backteście: do dnia prognozy), bez założenia rozkładu normalnego.
@@ -81,11 +82,42 @@ W punkcie startu model widzi tylko dane do tego dnia.
 | Powrót do średniej (AR(1)) | +0,1% | +2,3% | +4,9% | +9,1% | +24,4% | +36,9% | +19,7% |
 | Wygładzanie wykładnicze (ETS) | +0,4% | +1,0% | +1,0% | +1,1% | +1,2% | +1,1% | +1,2% |
 | Kombinacja modeli | −0,1% | +0,4% | +0,7% | +1,2% | +4,1% | +6,0% | +2,7% |
+| Czynniki: regresja liniowa | +0,5% | +2,8% | +4,9% | +7,8% | +15,1% | +25,2% | +26,6% |
+| Czynniki: gradient boosting | +2,7% | +6,2% | +11,5% | +15,0% | +19,3% | +22,4% | +23,4% |
 
 **Wniosek:** żaden model nie był istotnie lepszy od naiwnego (test Diebolda-Mariano, p < 0,05) dla żadnej waluty
-i żadnego horyzontu. To znany wynik w ekonomii (zagadka Meese'a i Rogoffa): kursy walut zachowują się prawie jak
-błądzenie losowe. Aplikacja wyciąga z tego wniosek: model inny niż naiwny pokazuje tylko wtedy, gdy w backteście
-był istotnie lepszy, a główną informacją prognozy jest **zakres**, w którym kurs zwykle się porusza.
+i żadnego horyzontu, także modele z czynnikami rynkowymi. To znany wynik w ekonomii (zagadka Meese'a i Rogoffa):
+kursy walut zachowują się prawie jak błądzenie losowe. Najważniejszą informacją prognozy jest więc **zakres**,
+w którym kurs zwykle się porusza; środek prognozy pochodzi z modelu czynnikowego, bo pokazuje, w którą stronę pchają kurs czynniki.
+
+## Czynniki i wskazanie „teraz czy za miesiąc”
+
+Modele czynnikowe uczą się zależności zmiany kursu od zmiennych, które ekonomicznie mogą na nią wpływać
+(źródła: FRED i archiwum stóp NBP, pobierane codziennie):
+
+- różnica stóp procentowych: stopa referencyjna NBP minus stopa EBC, Fed, Banku Anglii albo 3-miesięczna stopa w Szwajcarii, Czechach i Norwegii;
+- strach na rynkach (VIX) i jego zmiana, ropa Brent, kurs euro do dolara, rentowność 10-letnich obligacji USA;
+- ruch samego kursu (tydzień, miesiąc, kwartał, rok), odchylenie od średnich, zmienność, ruch EUR/PLN.
+
+W dniu prognozy model zna tylko dane opublikowane wcześniej: dane dzienne z USA z poprzedniego dnia, miesięczne
+dopiero po dwóch miesiącach. Uczy się na nowo co miesiąc (regresja) albo co kwartał (gradient boosting).
+
+Wskazanie w aplikacji: kupujący czeka miesiąc, gdy regresja przewiduje spadek kursu, sprzedający, gdy przewiduje wzrost.
+Ta reguła sprawdzona na 1735 dniach od 2020 r. (zmiana kursu względem wymiany od razu, średnio):
+
+| Waluta | Trafność kierunku na miesiąc | Błąd względem naiwnego | Kupujący: reguła | Sprzedający: reguła | Zawsze czekać miesiąc |
+|---|---|---|---|---|---|
+| EUR | 58% | +8,1% | −0,14% | +0,20% | +0,07% |
+| USD | 51% | +2,0% | +0,03% | +0,09% | +0,12% |
+| CHF | 48% | +17,8% | +0,08% | +0,19% | +0,27% |
+| GBP | 52% | +6,0% | −0,06% | +0,16% | +0,09% |
+| CZK | 48% | +8,7% | −0,03% | +0,13% | +0,10% |
+| NOK | 54% | +3,9% | −0,09% | +0,09% | +0,01% |
+
+Dla kupującego minus to taniej, dla sprzedającego plus to więcej złotych. Najlepiej wypada EUR (58% trafnych kierunków,
+średnio 0,14% taniej), ale żadna trafność nie jest istotnie wyższa od 50% po uwzględnieniu nakładania się prognoz.
+Dla USD i CHF reguła wypada gorzej niż proste „zawsze czekaj” albo „kup od razu”. Wskazanie to jedna z przesłanek,
+a aplikacja pokazuje, które czynniki dziś najmocniej przesuwają prognozę.
 
 Kalibracja przedziałów (jak często kurs rzeczywiście w nich był, średnio dla 6 walut):
 
@@ -106,6 +138,7 @@ więc to wynik dopasowany do tego okresu, a nie niezależny test.
 
 ```
 API NBP ──> kursy.dane ──> dane/kursy_a.csv, dane/kursy_c.csv (historia w repo)
+FRED, NBP ─> kursy.czynniki ──> dane/czynniki.csv (stopy, VIX, ropa, dolar)
                   │
                   └─ kontrola jakości: błąd = czerwony przebieg w Actions
 kursy.budowa ──> web/public/dane/*.json (sygnał, prognozy, backtest, analizy)
@@ -124,7 +157,8 @@ Czcionki (IBM Plex) są w paczce aplikacji, bez zapytań do zewnętrznych serwer
 uv sync
 uv run pytest                      # testy Pythona
 uv run python -m kursy.dane        # dociągnięcie nowych kursów
-uv run python -m kursy.budowa      # prognozy, backtest, JSON dla aplikacji (ok. 30 s)
+uv run python -m kursy.czynniki    # stopy procentowe, VIX, ropa, dolar
+uv run python -m kursy.budowa      # prognozy, backtest, JSON dla aplikacji (ok. 4 min)
 uv run python -m kursy.eksport     # CSV do Power BI w eksport/
 
 cd web
