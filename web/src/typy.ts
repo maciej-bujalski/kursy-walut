@@ -1,0 +1,42 @@
+// Ksztalt plikow JSON budowanych przez kursy.budowa (Python).
+
+export type Ocena = "nisko" | "raczej_nisko" | "przecietnie" | "raczej_wysoko" | "wysoko";
+
+export interface Indeks {
+  aktualizacja: string;
+  wygenerowano: string;
+  waluty: { kod: string; nazwa: string; kurs: number; zmiana: number; ocena: Ocena; pozycja: number }[];
+  horyzonty: Record<string, string>;
+  modele: Record<string, string>;
+}
+
+export interface Okno { percentyl: number; srednia: number; min: number; max: number; odchylenie: number }
+
+export interface Prognoza {
+  h: number; etykieta: string; data: string; model: string;
+  srodek: number; d80: number; g80: number; d95: number; g95: number; p_spadku: number;
+}
+
+export interface WierszBacktestu {
+  model: string; h: number; mae: number; mape: number; pokrycie80: number; pokrycie95: number;
+  n: number; wzgledem_naiwnego: number; p_dm: number;
+}
+
+export interface Strategia { roznica: number; lepiej: number; remis: number; n: number }
+
+export interface Waluta {
+  kod: string;
+  nazwa: string;
+  historia: { daty: string[]; kurs: number[] };
+  tabela_c: { daty: string[]; kupno: number[]; sprzedaz: number[]; marza: number; marza_srednia: number };
+  sygnal: { kurs: number; data: string; okna: Record<"30" | "90" | "365", Okno>; pozycja: number; ocena: Ocena };
+  prognozy: Prognoza[];
+  sciezki: Record<"krotka" | "dluga", { model: string; punkty: [string, number, number, number, number, number][] }>;
+  backtest: WierszBacktestu[];
+  backtest_okres: { od: string; do: string; punkty: number; krok: number };
+  analizy: {
+    dni_tygodnia: { dzien: string; odchylenie: number; blad_sredniej: number }[];
+    strategia_kupno: Strategia;
+    strategia_sprzedaz: Strategia;
+  };
+}

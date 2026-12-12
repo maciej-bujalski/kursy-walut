@@ -1,0 +1,234 @@
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "./style.css";
+
+import type { Indeks, Waluta, WierszBacktestu } from "./typy";
+import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
+import { rysuj, type Linia, type Pasmo } from "./wykres";
+
+type Widok = "krotko" | "dlugo";
+const stan: { indeks?: Indeks; waluta?: Waluta; widok: Widok } = { widok: "krotko" };
+const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
+const czas = (iso: string) => Date.parse(iso + "T00:00:00Z");
+const zl = (v: number) => liczba(v, 4);
+
+// --- motyw: domyslnie ciemny, wybor zapamietany na urzadzeniu ---
+function ustawMotyw(m: "ciemny" | "jasny") {
+  document.documentElement.dataset.motyw = m;
+  localStorage.setItem("motyw", m);
+  $("#motyw").textContent = m === "ciemny" ? "Jasny motyw" : "Ciemny motyw";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", m === "ciemny" ? "#0f1a24" : "#f2f5f7");
+  if (stan.waluta) rysujWykresy();
+}
+
+async function pobierz<T>(plik: string): Promise<T> {
+  const odp = await fetch(`dane/${plik}`);
+  if (!odp.ok) throw new Error(`Nie udało się pobrać ${plik}`);
+  return odp.json();
+}
+
+function listaWalut() {
+  const i = stan.indeks!;
+  $("#waluty").innerHTML = i.waluty.map((w) => `
+    <button class="waluta" data-kod="${w.kod}" aria-pressed="${w.kod === stan.waluta?.kod}">
+      <span class="kod">${w.kod}</span>
+      <span class="kurs">${zl(w.kurs)}</span>
+      <span class="zmiana">${procent(w.zmiana, 2, true)}</span>
+    </button>`).join("");
+}
+
+function okno(dni: "30" | "90" | "365", opis: string) {
+  const o = stan.waluta!.sygnal.okna[dni];
+  const ponizej = 100 - o.percentyl;
+  return `<tr><th scope="row">${opis}</th>
+    <td>${procent(ponizej, 0)} sesji z wyższym kursem</td>
+    <td>${procent(o.odchylenie, 2, true)} od średniej ${zl(o.srednia)}</td>
+    <td class="zakres">${zl(o.min)} – ${zl(o.max)}</td></tr>`;
+}
+
+function sygnal() {
+  const w = stan.waluta!;
+  const s = w.sygnal;
+  const p21 = w.prognozy.find((p) => p.h === 21)!;
+  $("#sygnal").innerHTML = `
+    <div class="naglowek-sygnalu">
+      <div>
+        <p class="etykieta-male">1 ${w.kod} (${w.nazwa}), kurs średni NBP z ${data(s.data)}</p>
+        <p class="kurs-duzy">${zl(s.kurs)} <span>zł</span></p>
+      </div>
+      <div class="ocena">
+        <p class="etykieta-male">Na tle ostatnich miesięcy kurs jest</p>
+        <p class="ocena-slowo">${opisOceny(s.ocena)}</p>
+      </div>
+    </div>
+    <div class="skala" role="img" aria-label="Położenie kursu: ${liczba(s.pozycja, 0)} na 100">
+      <div class="tor">${[20, 40, 60, 80].map((p) => `<i style="left:${p}%"></i>`).join("")}
+        <b style="left:${s.pozycja}%"></b></div>
+      <div class="podpisy"><span>najniżej</span><span>przeciętnie</span><span>najwyżej</span></div>
+    </div>
+    <ul class="zdania">
+      <li>${zdanieKupujacy(s.ocena, w.kod)}</li>
+      <li>${zdanieSprzedajacy(s.ocena, w.kod)}</li>
+      <li>Szansa, że za miesiąc kurs będzie niższy niż dziś: ${szansa(p21.p_spadku)}.</li>
+    </ul>
+    <details class="dlaczego"><summary>Dlaczego tak?</summary>
+      <p>Położenie ${liczba(s.pozycja, 0)}/100 to średnia ważona percentyli z trzech okresów (90 dni liczy się podwójnie).
+      Percentyl mówi, w ilu sesjach z okresu kurs był niższy niż dziś.</p>
+      <div class="przewijana"><table>
+        <thead><tr><th>Okres</th><th>Położenie</th><th>Odchylenie</th><th>Min – max</th></tr></thead>
+        <tbody>${okno("30", "30 dni")}${okno("90", "90 dni")}${okno("365", "rok")}</tbody>
+      </table></div>
+    </details>
+    <p class="kantor">Kurs w kantorze NBP (tabela C): kupno ${zl(w.tabela_c.kupno.at(-1)!)} zł,
+      sprzedaż ${zl(w.tabela_c.sprzedaz.at(-1)!)} zł. Różnica ${procent(w.tabela_c.marza, 2)} kursu
+      (średnio w roku ${procent(w.tabela_c.marza_srednia, 2)}). W banku lub kantorze marża bywa inna.</p>`;
+}
+
+function rysujWykresy() {
+  const w = stan.waluta!;
+  const sciezka = w.sciezki[stan.widok === "krotko" ? "krotka" : "dluga"];
+  const ileWstecz = stan.widok === "krotko" ? 126 : 756;
+  const h = w.historia;
+  const od = h.daty.length - ileWstecz;
+  const ostatni = czas(h.daty.at(-1)!);
+  const xp = [ostatni, ...sciezka.punkty.map((p) => czas(p[0]))];
+  const kurs = h.kurs.at(-1)!;
+  const pasma: Pasmo[] = [
+    { nazwa: "Przedział 95%", kolor: "var(--seria)", krycie: 0.12, x: xp,
+      d: [kurs, ...sciezka.punkty.map((p) => p[4])], g: [kurs, ...sciezka.punkty.map((p) => p[5])] },
+    { nazwa: "Przedział 80%", kolor: "var(--seria)", krycie: 0.2, x: xp,
+      d: [kurs, ...sciezka.punkty.map((p) => p[2])], g: [kurs, ...sciezka.punkty.map((p) => p[3])] },
+  ];
+  const linie: Linia[] = [
+    { nazwa: "Kurs średni", kolor: "var(--seria)", x: h.daty.slice(od).map(czas), y: h.kurs.slice(od) },
+    { nazwa: "Prognoza", kolor: "var(--tekst)", przerywana: true, x: xp, y: [kurs, ...sciezka.punkty.map((p) => p[1])] },
+  ];
+  rysuj($("#wykres"), { linie, pasma, formatY: (v, miejsca) => liczba(v, miejsca), znacznikDzis: ostatni,
+    opis: `Kurs ${w.kod} i prognoza z przedziałami niepewności` });
+  $("#model-sciezki").textContent = stan.indeks!.modele[sciezka.model];
+
+  const c = w.tabela_c;
+  rysuj($("#wykres-c"), {
+    linie: [
+      { nazwa: "Sprzedaż", kolor: "var(--sprzedaz)", x: c.daty.map(czas), y: c.sprzedaz, etykieta: true },
+      { nazwa: "Kupno", kolor: "var(--kupno)", x: c.daty.map(czas), y: c.kupno, etykieta: true },
+    ],
+    formatY: (v, miejsca) => liczba(v, miejsca), wysokosc: 220, opis: `Kupno i sprzedaż ${w.kod} w tabeli C NBP z ostatniego roku`,
+  });
+}
+
+function prognozy() {
+  const w = stan.waluta!;
+  const m = stan.indeks!.modele;
+  $("#prognozy").innerHTML = `<thead><tr><th>Horyzont</th><th>Do dnia</th><th>Prognoza</th>
+    <th>80% szans w zakresie</th><th>95% szans</th><th>Szansa spadku</th><th>Model</th></tr></thead><tbody>
+    ${w.prognozy.map((p) => `<tr><th scope="row">${p.etykieta}</th><td>${data(p.data, false)}</td>
+      <td class="liczba">${zl(p.srodek)}</td><td class="liczba">${zl(p.d80)} – ${zl(p.g80)}</td>
+      <td class="liczba">${zl(p.d95)} – ${zl(p.g95)}</td><td class="liczba">${procent(p.p_spadku, 0)}</td>
+      <td class="model">${m[p.model]}</td></tr>`).join("")}</tbody>`;
+}
+
+function backtest() {
+  const w = stan.waluta!;
+  const i = stan.indeks!;
+  const hs = Object.keys(i.horyzonty).map(Number);
+  const komorka = (r: WierszBacktestu | undefined) => {
+    if (!r) return "<td></td>";
+    if (r.model === "naiwny") return `<td class="liczba">${procent(r.mape, 2)}</td>`;
+    const istotny = r.p_dm < 0.05 && r.wzgledem_naiwnego < 1;
+    return `<td class="liczba${istotny ? " istotny" : ""}${r.wzgledem_naiwnego > 1 ? " gorszy" : ""}"
+      title="p = ${liczba(r.p_dm, 3)}">${procent((r.wzgledem_naiwnego - 1) * 100, 1, true)}</td>`;
+  };
+  const modele = Object.keys(i.modele);
+  const okres = w.backtest_okres;
+  $("#backtest").innerHTML = `<thead><tr><th>Model</th>${hs.map((h) => `<th>${i.horyzonty[h]}</th>`).join("")}</tr></thead>
+    <tbody>${modele.map((m) => `<tr><th scope="row">${i.modele[m]}${m === "naiwny" ? "<small>błąd MAPE</small>" : ""}</th>
+      ${hs.map((h) => komorka(w.backtest.find((r) => r.model === m && r.h === h))).join("")}</tr>`).join("")}
+    <tr class="pokrycie"><th scope="row">Pokrycie przedziału 80% / 95%<small>jak często kurs w nim był</small></th>
+      ${hs.map((h) => { const r = w.backtest.find((x) => x.model === "naiwny" && x.h === h)!;
+        return `<td class="liczba">${procent(r.pokrycie80 * 100, 0)} / ${procent(r.pokrycie95 * 100, 0)}</td>`; }).join("")}</tr>
+    </tbody>`;
+  $("#backtest-opis").textContent =
+    `${okres.punkty} prognoz z każdego modelu, startujących co ${okres.krok} sesji od ${data(okres.od)} do ${data(okres.do)}. ` +
+    "Wiersz modelu naiwnego pokazuje średni błąd procentowy (MAPE), pozostałe: o ile błąd (MAE) był większy (+) lub mniejszy (−) niż naiwnego.";
+  $("#backtest-wniosek").textContent = wniosekBacktestu(w.backtest, i.modele);
+}
+
+function analizy() {
+  const a = stan.waluta!.analizy;
+  const kod = stan.waluta!.kod;
+  const k = a.strategia_kupno;
+  const s = a.strategia_sprzedaz;
+  const maks = Math.max(...a.dni_tygodnia.map((d) => Math.abs(d.odchylenie)), 0.01);
+  $("#analizy").innerHTML = `
+    <div class="karta">
+      <h3>Czy czekanie na niski kurs pomagało?</h3>
+      <p>Scenariusz: trzeba wymienić w ciągu miesiąca (21 sesji). Strategia: wymiana pierwszego dnia, gdy kurs jest
+        „nisko” na tle 90 dni (percentyl do 20), a jeśli taki dzień nie nadejdzie, ostatniego dnia. Porównanie: wymiana od razu.
+        ${k.n} okien od 2020 roku.</p>
+      <dl class="liczby">
+        <div><dt>Kupujący ${kod}: średnio</dt><dd>${procent(k.roznica, 2, true)}</dd><dd class="male">${procent(k.lepiej * 100, 0)} okien lepiej, ${procent(k.remis * 100, 0)} remis</dd></div>
+        <div><dt>Sprzedający ${kod}: średnio</dt><dd>${procent(s.roznica, 2, true)}</dd><dd class="male">${procent(s.lepiej * 100, 0)} okien lepiej, ${procent(s.remis * 100, 0)} remis</dd></div>
+      </dl>
+      <p class="male">Dla kupującego minus oznacza taniej, dla sprzedającego plus oznacza więcej złotych. ${wniosekStrategii(k, s)}</p>
+    </div>
+    <div class="karta">
+      <h3>Dzień tygodnia</h3>
+      <p>Średnie odchylenie kursu od średniej z tego samego tygodnia, od 2020 roku.</p>
+      <div class="slupki" role="table" aria-label="Odchylenie kursu wg dnia tygodnia">
+        ${a.dni_tygodnia.map((d) => `<div class="slupek" role="row"><span role="cell">${d.dzien}</span>
+          <span class="tor0" role="cell"><b style="${d.odchylenie < 0 ? "right:50%" : "left:50%"};width:${(Math.abs(d.odchylenie) / maks) * 50}%"></b></span>
+          <span class="liczba" role="cell">${procent(d.odchylenie, 3, true)}</span></div>`).join("")}
+      </div>
+      <p class="male">${wniosekDniTygodnia(a.dni_tygodnia, stan.waluta!.tabela_c.marza_srednia)}</p>
+    </div>`;
+}
+
+async function wybierz(kod: string) {
+  stan.waluta = await pobierz<Waluta>(`${kod}.json`);
+  history.replaceState(null, "", `#${kod}`);
+  listaWalut();
+  sygnal();
+  rysujWykresy();
+  prognozy();
+  backtest();
+  analizy();
+  document.title = `${kod}: ${zl(stan.waluta.sygnal.kurs)} zł · Kursy walut`;
+}
+
+async function start() {
+  ustawMotyw((localStorage.getItem("motyw") as "ciemny" | "jasny") ?? "ciemny");
+  $("#motyw").addEventListener("click", () =>
+    ustawMotyw(document.documentElement.dataset.motyw === "ciemny" ? "jasny" : "ciemny"));
+  $("#waluty").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-kod]");
+    if (b) wybierz(b.dataset.kod!);
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-widok]").forEach((b) =>
+    b.addEventListener("click", () => {
+      stan.widok = b.dataset.widok as Widok;
+      document.querySelectorAll("[data-widok]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      rysujWykresy();
+    }));
+  let czekaj = 0;
+  new ResizeObserver(() => { clearTimeout(czekaj); czekaj = window.setTimeout(() => stan.waluta && rysujWykresy(), 120); })
+    .observe($("#wykres"));
+  const offline = () => ($("#offline").hidden = navigator.onLine);
+  addEventListener("online", offline);
+  addEventListener("offline", offline);
+  offline();
+  try {
+    stan.indeks = await pobierz<Indeks>("index.json");
+    $("#aktualizacja").textContent = `Dane NBP z ${data(stan.indeks.aktualizacja)}`;
+    const zAdresu = location.hash.slice(1).toUpperCase();
+    await wybierz(stan.indeks.waluty.some((w) => w.kod === zAdresu) ? zAdresu : stan.indeks.waluty[0].kod);
+  } catch {
+    $("#sygnal").innerHTML = "<p>Brak danych. Połącz się z internetem i odśwież stronę.</p>";
+  }
+  if ("serviceWorker" in navigator && import.meta.env.PROD) navigator.serviceWorker.register("sw.js");
+}
+
+start();

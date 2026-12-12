@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pl" data-motyw="ciemny">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kursy walut</title>
+  <meta name="description" content="Kursy walut NBP: położenie kursu na tle ostatnich miesięcy i prognozy z przedziałami niepewności.">
+  <meta name="theme-color" content="#0f1a24">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Kursy">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="ikona.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="ikona-180.png">
+  <script>document.documentElement.dataset.motyw = localStorage.getItem("motyw") || "ciemny";</script>
+</head>
+<body>
+  <header class="gora">
+    <div>
+      <h1>Kursy walut</h1>
+      <p id="aktualizacja" class="etykieta-male">Ładowanie danych…</p>
+    </div>
+    <div class="gora-prawo">
+      <span id="offline" class="offline" hidden>offline: ostatnie zapisane dane</span>
+      <button id="motyw" class="przycisk" type="button">Jasny motyw</button>
+    </div>
+  </header>
+
+  <nav id="waluty" class="waluty" aria-label="Waluta"></nav>
+
+  <main>
+    <section class="panel" aria-labelledby="t-sygnal">
+      <h2 id="t-sygnal">Kiedy wymieniać</h2>
+      <div id="sygnal"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="t-wykres">
+      <div class="naglowek-sekcji">
+        <h2 id="t-wykres">Kurs i prognoza</h2>
+        <div class="przelacznik" role="group" aria-label="Zakres">
+          <button type="button" data-widok="krotko" aria-pressed="true">Krótko: miesiąc</button>
+          <button type="button" data-widok="dlugo" aria-pressed="false">Długo: rok</button>
+        </div>
+      </div>
+      <div id="wykres" class="wykres"></div>
+      <p class="legenda">
+        <span><i class="l-seria"></i>kurs średni NBP</span>
+        <span><i class="l-prognoza"></i>prognoza: <em id="model-sciezki"></em></span>
+        <span><i class="l-pasmo80"></i>80% szans</span>
+        <span><i class="l-pasmo95"></i>95% szans</span>
+      </p>
+      <div class="przewijana"><table id="prognozy" class="tabela"></table></div>
+      <p class="male">Przedziały pochodzą z rzeczywistych zmian kursu w ostatnich 5 latach dla danego horyzontu, bez założenia rozkładu normalnego.
+        Model wybierany jest tylko wtedy, gdy w backteście był istotnie lepszy od naiwnego; inaczej prognozą jest dzisiejszy kurs.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="t-backtest">
+      <h2 id="t-backtest">Jak dobre są prognozy (backtest)</h2>
+      <p id="backtest-wniosek" class="wniosek"></p>
+      <div class="przewijana"><table id="backtest" class="tabela"></table></div>
+      <p id="backtest-opis" class="male"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="t-kantor">
+      <h2 id="t-kantor">Kupno i sprzedaż w ostatnim roku</h2>
+      <div id="wykres-c" class="wykres"></div>
+    </section>
+
+    <section aria-labelledby="t-analizy">
+      <h2 id="t-analizy" class="tytul-poza">Co mówią dane historyczne</h2>
+      <div id="analizy" class="analizy"></div>
+    </section>
+
+    <details class="panel instalacja">
+      <summary>Jak zainstalować jako aplikację</summary>
+      <p><b>iPhone i iPad:</b> otwórz stronę w Safari, stuknij Udostępnij, potem „Do ekranu początkowego”.</p>
+      <p><b>Mac:</b> w Safari wybierz Plik, potem „Dodaj do Docka”.</p>
+      <p>Aplikacja działa też bez internetu, na ostatnich pobranych danych. Dane odświeżają się w dni robocze po publikacji tabel NBP.</p>
+    </details>
+  </main>
+
+  <footer class="stopka">
+    <p>Informacja statystyczna, nie porada inwestycyjna. Kursy z publicznego API Narodowego Banku Polskiego.</p>
+  </footer>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

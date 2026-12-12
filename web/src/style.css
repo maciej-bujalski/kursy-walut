@@ -1,0 +1,132 @@
+:root, [data-motyw="ciemny"] {
+  color-scheme: dark;
+  --tlo: #0f1a24; --panel: #162433; --linia: #24384b; --siatka: #1e3042;
+  --tekst: #e6edf2; --przygaszony: #8ca0b3;
+  --seria: #3987e5; --kupno: #199e70; --sprzedaz: #c98500;
+}
+[data-motyw="jasny"] {
+  color-scheme: light;
+  --tlo: #f2f5f7; --panel: #ffffff; --linia: #d5dee5; --siatka: #e6ecf0;
+  --tekst: #14212b; --przygaszony: #5b6b78;
+  --seria: #2a78d6; --kupno: #1baf7a; --sprzedaz: #eda100;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0 auto; max-width: 1120px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: var(--tlo); color: var(--tekst);
+  font: 400 15px/1.5 "IBM Plex Sans", system-ui, sans-serif;
+}
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+h1 { font-size: 22px; }
+h2 { font-size: 17px; margin-bottom: 12px; }
+h3 { font-size: 15px; margin-bottom: 6px; }
+p { margin: 0 0 8px; }
+.liczba, .kurs-duzy, .waluta .kurs, .waluta .zmiana, dd, .zakres { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.etykieta-male, .male { color: var(--przygaszony); font-size: 13px; }
+
+.gora { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.gora-prawo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.offline { font-size: 12px; color: var(--przygaszony); border: 1px solid var(--linia); border-radius: 6px; padding: 4px 8px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.przycisk { background: var(--panel); border: 1px solid var(--linia); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+
+.waluty { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.waluta {
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; text-align: left;
+  background: var(--panel); border: 1px solid var(--linia); border-radius: 10px; padding: 10px 12px;
+}
+.waluta .kod { font-weight: 600; grid-row: span 2; align-self: center; font-size: 16px; }
+.waluta .kurs { justify-self: end; }
+.waluta .zmiana { justify-self: end; font-size: 12px; color: var(--przygaszony); }
+.waluta[aria-pressed="true"] { border-color: var(--seria); box-shadow: inset 0 0 0 1px var(--seria); }
+
+.panel { background: var(--panel); border: 1px solid var(--linia); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+.naglowek-sekcji { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.naglowek-sekcji h2 { margin: 0; }
+.tytul-poza { margin: 8px 0 12px; }
+
+.naglowek-sygnalu { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+.kurs-duzy { font-size: 40px; font-weight: 500; line-height: 1.1; margin: 2px 0 0; }
+.kurs-duzy span { font-size: 18px; color: var(--przygaszony); }
+.ocena { text-align: right; }
+.ocena-slowo { font-size: 26px; font-weight: 600; margin: 0; }
+.skala { margin: 18px 0 14px; }
+.tor { position: relative; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--siatka), var(--linia), var(--siatka)); }
+.tor i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--panel); }
+.tor b { position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: var(--tekst); border: 3px solid var(--panel); transform: translate(-50%, -50%); }
+.podpisy { display: flex; justify-content: space-between; font-size: 12px; color: var(--przygaszony); margin-top: 6px; }
+.zdania { margin: 0 0 12px; padding-left: 18px; }
+.zdania li { margin-bottom: 4px; }
+.dlaczego { border-top: 1px solid var(--linia); padding-top: 10px; margin-bottom: 10px; }
+summary { cursor: pointer; font-weight: 500; }
+.kantor { font-size: 13px; color: var(--przygaszony); margin: 0; }
+
+.przelacznik { display: inline-flex; border: 1px solid var(--linia); border-radius: 8px; overflow: hidden; }
+.przelacznik button { background: transparent; border: 0; padding: 6px 12px; font-size: 13px; color: var(--przygaszony); }
+.przelacznik button[aria-pressed="true"] { background: var(--siatka); color: var(--tekst); }
+
+.wykres { width: 100%; margin: 4px 0 6px; touch-action: pan-y; }
+.wykres svg { display: block; width: 100%; height: auto; }
+.siatka { stroke: var(--siatka); stroke-width: 1; }
+.os { fill: var(--przygaszony); font: 11px "IBM Plex Mono", monospace; }
+.etykieta { fill: var(--tekst); font: 500 12px "IBM Plex Sans", sans-serif; }
+.dzis { stroke: var(--przygaszony); stroke-width: 1; stroke-dasharray: 2 3; }
+.kursor { stroke: var(--przygaszony); stroke-width: 1; }
+.kropka { stroke: var(--panel); stroke-width: 2; }
+.dymek {
+  position: absolute; top: 0; pointer-events: none; z-index: 2; white-space: nowrap;
+  background: var(--tlo); border: 1px solid var(--linia); border-radius: 8px; padding: 6px 10px; font-size: 12px; line-height: 1.6;
+}
+.znak { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--przygaszony); margin: 0 0 12px; }
+.legenda i { display: inline-block; width: 16px; height: 10px; margin-right: 6px; vertical-align: -1px; border-radius: 2px; }
+.legenda em { font-style: normal; color: var(--tekst); }
+.l-seria { background: var(--seria); height: 2px !important; vertical-align: 3px !important; }
+.l-prognoza { border-top: 2px dashed var(--tekst); height: 0 !important; vertical-align: 3px !important; }
+.l-pasmo80 { background: color-mix(in srgb, var(--seria) 32%, transparent); }
+.l-pasmo95 { background: color-mix(in srgb, var(--seria) 12%, transparent); }
+
+.przewijana { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--linia); white-space: nowrap; }
+thead th { color: var(--przygaszony); font-weight: 500; }
+tbody th { font-weight: 500; }
+th small { display: block; font-weight: 400; color: var(--przygaszony); font-size: 11px; }
+td.liczba { text-align: right; }
+td.model { color: var(--przygaszony); }
+td.istotny { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+td.gorszy { color: var(--przygaszony); }
+tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
+.wniosek { font-weight: 500; }
+
+.analizy { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.karta { background: var(--panel); border: 1px solid var(--linia); border-radius: 14px; padding: 18px; }
+.liczby { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.liczby dt { font-size: 12px; color: var(--przygaszony); }
+.liczby dd { margin: 0; font-size: 22px; }
+.liczby dd.male { font-size: 12px; font-family: inherit; }
+.slupki { margin: 12px 0; }
+.slupek { display: grid; grid-template-columns: 110px 1fr 80px; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; }
+.tor0 { position: relative; height: 14px; background: linear-gradient(var(--linia), var(--linia)) center / 1px 100% no-repeat; }
+.tor0 b { position: absolute; top: 2px; bottom: 2px; background: var(--seria); border-radius: 2px; }
+.slupek .liczba { text-align: right; }
+
+.instalacja p { margin-top: 8px; }
+.stopka { text-align: center; color: var(--przygaszony); font-size: 12px; padding: 8px 0 16px; }
+
+@media (max-width: 600px) {
+  body { font-size: 14px; }
+  .kurs-duzy { font-size: 34px; }
+  .ocena { text-align: left; }
+  .ocena-slowo { font-size: 22px; }
+  .panel, .karta { padding: 14px; border-radius: 12px; }
+  .waluty { grid-template-columns: repeat(3, 1fr); }
+  .waluta { grid-template-columns: 1fr; padding: 8px 10px; }
+  .waluta .kod { grid-row: auto; }
+  .waluta .kurs, .waluta .zmiana { justify-self: start; }
+  input, select, textarea { font-size: 16px; } /* iOS nie powieksza strony przy wejsciu w pole */
+  .slupek { grid-template-columns: 90px 1fr 70px; }
+}

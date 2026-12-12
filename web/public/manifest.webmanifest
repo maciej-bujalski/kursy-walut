@@ -1,0 +1,16 @@
+{
+  "name": "Kursy walut: kiedy wymieniać",
+  "short_name": "Kursy",
+  "description": "Kursy walut NBP, położenie kursu na tle ostatnich miesięcy i prognozy z backtestem.",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1a24",
+  "theme_color": "#0f1a24",
+  "icons": [
+    { "src": "ikona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
