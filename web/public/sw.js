@@ -1,6 +1,6 @@
 // Service worker: najpierw siec (swieze dane), przy braku polaczenia ostatnia zapisana wersja.
 // Pliki z hashem w nazwie (assets/) nie zmieniaja sie, wiec dla nich najpierw pamiec podreczna.
-const PAMIEC = "kursy-v1";
+const PAMIEC = "kursy-v2";
 const START = ["./", "index.html", "manifest.webmanifest", "ikona.svg", "dane/index.json"];
 
 self.addEventListener("install", (e) => {
@@ -30,7 +30,21 @@ async function pobierzIZapisz(zadanie) {
   const odp = await fetch(zadanie);
   if (odp.ok) {
     const kopia = odp.clone();
-    caches.open(PAMIEC).then((c) => c.put(zadanie, kopia));
+    const doSprzatania = zadanie.mode === "navigate" ? odp.clone() : null; // klony przed oddaniem odpowiedzi
+    caches.open(PAMIEC).then(async (c) => {
+      await c.put(zadanie, kopia);
+      if (doSprzatania) await sprzatnij(c, await doSprzatania.text());
+    });
   }
   return odp;
+}
+
+// Po nowym wdrozeniu pliki assets/ maja nowe nazwy: usuwamy z pamieci te, do ktorych strona juz nie odsyla.
+async function sprzatnij(c, html) {
+  const uzywane = new Set([...html.matchAll(/assets\/[^"']+/g)].map((m) => m[0]));
+  for (const z of await c.keys()) {
+    const sciezka = new URL(z.url).pathname;
+    const plik = sciezka.slice(sciezka.indexOf("assets/"));
+    if (sciezka.includes("/assets/") && /\.(js|css)$/.test(plik) && !uzywane.has(plik)) await c.delete(z);
+  }
 }

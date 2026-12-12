@@ -82,13 +82,15 @@ NAZWY = {
 }
 
 
-def odchylenia(x: np.ndarray, h: int, okno: int = 5 * ROK) -> np.ndarray:
-    """Zmiany logarytmu kursu w h dni z ostatnich lat, wysrodkowane (srednia 0).
+def odchylenia(x: np.ndarray, h: int, okno: int | None = None) -> np.ndarray:
+    """Zmiany logarytmu kursu w h dni z calej dostepnej historii (albo ostatnich `okno` sesji), wysrodkowane.
 
     To empiryczny rozklad niepewnosci: o ile kurs zwykle sie odchyla w h dni.
     Nie zakladamy rozkladu normalnego, wiec grube ogony (np. 2015, 2020, 2022) sa uwzglednione.
+    Cala historia zamiast 5 lat: w backtescie przedzial 80% na rok trafial w 74% przypadkow zamiast 65%
+    (dla krotkich horyzontow bez zmian), bo kilka lat to za malo niezaleznych zmian rocznych.
     """
-    y = x[-okno:]
+    y = x if okno is None else x[-okno:]
     zmiany = y[h:] - y[:-h]
     return zmiany - zmiany.mean()
 

@@ -108,3 +108,9 @@ def test_wybor_modelu_bierze_naiwny_gdy_nikt_go_istotnie_nie_bije():
     assert modele.wybierz(s, 5) == "dryf"
     s.loc[2, "p_dm"] = 0.3
     assert modele.wybierz(s, 5) == "naiwny"
+
+
+def test_odchylenia_domyslnie_z_calej_historii_a_okno_je_skraca():
+    x = np.r_[np.cumsum(np.full(2000, 0.01)), np.zeros(10)]
+    assert len(modele.odchylenia(x, 1)) == len(x) - 1
+    assert len(modele.odchylenia(x, 1, okno=100)) == 99

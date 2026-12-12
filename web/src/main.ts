@@ -188,7 +188,12 @@ function analizy() {
 }
 
 async function wybierz(kod: string) {
-  stan.waluta = await pobierz<Waluta>(`${kod}.json`);
+  try {
+    stan.waluta = await pobierz<Waluta>(`${kod}.json`);
+  } catch {
+    $("#aktualizacja").textContent = `Brak zapisanych danych ${kod}. Połącz się z internetem.`;
+    return;
+  }
   history.replaceState(null, "", `#${kod}`);
   listaWalut();
   sygnal();

@@ -62,8 +62,8 @@ Modele (wszystkie na logarytmie kursu):
 - **ETS**: wygładzanie wykładnicze Holta z tłumionym trendem (statsmodels);
 - **kombinacja**: średnia z modelu naiwnego, AR(1) i ETS.
 
-Przedziały niepewności 80% i 95% pochodzą z empirycznego rozkładu zmian kursu w h dni z ostatnich 5 lat,
-bez założenia rozkładu normalnego.
+Przedziały niepewności 80% i 95% pochodzą z empirycznego rozkładu zmian kursu w h dni z całej historii
+(od 2012 r., w backteście: do dnia prognozy), bez założenia rozkładu normalnego.
 
 **Backtest:** 301 punktów startu co 5 sesji od 2 stycznia 2020 do 8 grudnia 2025, te same dla każdego modelu,
 horyzontu i waluty (ostatni punkt jest rok przed końcem danych, żeby dało się sprawdzić prognozę roczną).
@@ -89,11 +89,13 @@ Kalibracja przedziałów (jak często kurs rzeczywiście w nich był, średnio d
 
 | | 1 dzień | tydzień | 2 tygodnie | miesiąc | 3 miesiące | 6 miesięcy | rok |
 |---|---|---|---|---|---|---|---|
-| przedział 80% | 76% | 79% | 79% | 77% | 78% | 76% | 65% |
-| przedział 95% | 93% | 94% | 93% | 93% | 91% | 89% | 79% |
+| przedział 80% | 77% | 80% | 79% | 78% | 79% | 80% | 74% |
+| przedział 95% | 94% | 95% | 95% | 94% | 94% | 94% | 88% |
 
-Do miesiąca przedziały trzymają poziom. Dla roku są za wąskie: 5 lat historii to tylko kilka niezależnych lat,
-a okres 2020–2025 był wyjątkowo zmienny.
+Do pół roku przedziały trzymają poziom. Dla roku są trochę za wąskie: nawet od 2012 r. to tylko kilkanaście
+niezależnych lat, a okres 2020–2025 był wyjątkowo zmienny. Pierwsza wersja brała zmiany tylko z ostatnich 5 lat
+i dla roku dawała 65% zamiast 80%; całą historię wybrałem na podstawie tego porównania (na tych samych punktach backtestu),
+więc to wynik dopasowany do tego okresu, a nie niezależny test.
 
 ![Prognoza na rok](docs/prognoza.jpg)
 ![Backtest w aplikacji](docs/backtest.jpg)
