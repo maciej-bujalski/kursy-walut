@@ -1,0 +1,74 @@
+# W dni robocze: nowe kursy z NBP -> kontrola jakosci -> zapis historii w repo -> prognozy i backtest -> wdrozenie na GitHub Pages.
+# Tabela A pojawia sie miedzy 11:45 a 12:15, tabela C rano; drugi przebieg po poludniu na wypadek opoznien NBP.
+name: aktualizacja
+
+on:
+  schedule:
+    - cron: "37 11 * * 1-5"   # 12:37 zima / 13:37 lato czasu polskiego
+    - cron: "37 15 * * 1-5"
+  push:
+    branches: [main]
+    paths: ["src/**", "web/**", "pyproject.toml", "uv.lock", ".github/workflows/aktualizacja.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: aktualizacja        # nigdy dwa przebiegi naraz: oba dopisywalyby do tej samej historii
+  cancel-in-progress: false
+
+permissions:
+  contents: write            # zapis nowych kursow w dane/
+  pages: write
+  id-token: write
+
+jobs:
+  dane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+
+      - name: Pobranie kursow z NBP i kontrola jakosci
+        run: uv run python -m kursy.dane | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Zapis nowych kursow w repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dane/
+          if git diff --cached --quiet; then
+            echo "Brak nowych kursow." >> "$GITHUB_STEP_SUMMARY"
+          else
+            git commit -m "Kursy NBP z $(date +%F)"
+            git push
+          fi
+
+      - name: Prognozy, backtest i pliki JSON
+        run: uv run python -m kursy.budowa
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Budowa aplikacji
+        working-directory: web
+        run: npm ci && npm test && npm run build
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  wdrozenie:
+    needs: dane
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.wdrozenie.outputs.page_url }}
+    steps:
+      - id: wdrozenie
+        uses: actions/deploy-pages@v4
