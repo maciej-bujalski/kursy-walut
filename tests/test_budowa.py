@@ -41,4 +41,6 @@ def test_buduje_indeks_i_plik_waluty(tmp_path):
     w = eur["wskazanie"]
     assert w["h"] == 21 and len(w["czynniki"]) == 15
     assert {"roznica", "trafnosc", "czekanie", "zawsze_czekaj", "n"} <= set(w["regula_kupno"])
+    assert [p["strona"] for p in eur["porady"]] == ["kupno", "sprzedaz"]
+    assert len(eur["rynek"]) >= 1
     assert "NaN" not in (wyjscie / "EUR.json").read_text()

@@ -33,7 +33,7 @@ p { margin: 0 0 8px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 .przycisk { background: var(--panel); border: 1px solid var(--linia); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
 
-.waluty { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.waluty { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 8px; margin-bottom: 16px; }
 .waluta {
   display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; text-align: left;
   background: var(--panel); border: 1px solid var(--linia); border-radius: 10px; padding: 10px 12px;
@@ -120,6 +120,8 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
 .decyzja .slowo { font-size: 20px; font-weight: 600; margin: 2px 0 6px; }
 .decyzja.czekaj { border-color: var(--seria); }
 .decyzja.teraz { border-color: var(--tekst); }
+.powody { margin: 0; padding-left: 18px; font-size: 13px; }
+.powody li { margin-bottom: 4px; }
 .czynniki { margin: 8px 0; }
 .czynnik { display: grid; grid-template-columns: minmax(150px, 1.3fr) 1fr 120px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; border-bottom: 1px solid var(--siatka); }
 .czynnik small { display: block; color: var(--przygaszony); font-size: 11px; }
@@ -133,7 +135,7 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
   .ocena { text-align: left; }
   .ocena-slowo { font-size: 22px; }
   .panel, .karta { padding: 14px; border-radius: 12px; }
-  .waluty { grid-template-columns: repeat(3, 1fr); }
+  .waluty { grid-template-columns: 1fr 1fr; }
   .waluta { grid-template-columns: 1fr; padding: 8px 10px; }
   .waluta .kod { grid-row: auto; }
   .waluta .kurs, .waluta .zmiana { justify-self: start; }

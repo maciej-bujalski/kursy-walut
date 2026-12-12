@@ -26,8 +26,17 @@ Nie ma serwera: dane i prognozy liczy co dzień GitHub Actions, a strona leży n
 
 ## Waluty
 
-EUR, USD, CHF, GBP, CZK i NOK względem złotego. Kolejną walutę dodaje się jedną linijką w
-[`src/kursy/konfiguracja.py`](src/kursy/konfiguracja.py) (musi być w tabelach A i C NBP).
+EUR i USD względem złotego (wyniki backtestu niżej obejmują też CHF, GBP, CZK i NOK z wcześniejszej wersji).
+Kolejną walutę dodaje się w [`src/kursy/konfiguracja.py`](src/kursy/konfiguracja.py) i stopę jej banku centralnego
+w [`src/kursy/czynniki.py`](src/kursy/czynniki.py).
+
+## Porada na dziś
+
+Dla kupującego i sprzedającego aplikacja łączy dwa głosy: położenie kursu na tle ostatnich miesięcy i kierunek
+z modelu czynnikowego na miesiąc. Oba za wymianą: „Teraz to dobry moment na wymianę”; oba przeciw: „Wstrzymaj się na razie”;
+jeden: „Raczej teraz” / „Raczej wstrzymaj się”; sprzeczne: „Bez pośpiechu: wymień część teraz, resztę później”.
+Pod poradą są powody, wynik podpowiedzi w przeszłości, zakres, w którym kurs zwykle jest za miesiąc,
+i sekcja „Co mówi rynek” (najsilniejsze czynniki opisane zdaniami).
 
 ## Wskaźnik „kiedy wymieniać”
 

@@ -39,6 +39,8 @@ export interface Waluta {
     regula_kupno: Regula; regula_sprzedaz: Regula;
     czynniki: { cecha: string; wklad: number; wartosc: number | null }[];
   };
+  porady: { strona: string; haslo: string; poziom: "teraz" | "czekaj" | "czesciami"; powody: string[] }[];
+  rynek: string[];
   backtest: WierszBacktestu[];
   backtest_okres: { od: string; do: string; punkty: number; krok: number };
   analizy: {

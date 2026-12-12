@@ -2,14 +2,11 @@
 
 from datetime import date
 
-# Kod waluty -> nazwa po polsku. Kolejna waluta = kolejna linijka (musi byc w tabeli A i C NBP).
+# Kod waluty -> nazwa po polsku. Kolejna waluta = kolejna linijka (musi byc w tabeli A i C NBP)
+# oraz stopa jej banku centralnego w czynniki.STOPA_ZAGRANICZNA.
 WALUTY: dict[str, str] = {
     "EUR": "euro",
     "USD": "dolar amerykański",
-    "CHF": "frank szwajcarski",
-    "GBP": "funt szterling",
-    "CZK": "korona czeska",
-    "NOK": "korona norweska",
 }
 
 # Od kiedy pobieramy historie. 2012 daje ok. 15 lat, w tym kilka roznych rezimow rynku.

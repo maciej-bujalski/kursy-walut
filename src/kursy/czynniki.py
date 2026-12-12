@@ -1,7 +1,7 @@
 """Czynniki, ktore moga wplywac na kurs zlotego: stopy procentowe, nastroje rynkowe, ropa, dolar.
 
 Zrodla (bez kluczy API):
-- FRED (Bank Rezerwy Federalnej w St. Louis): stopy EBC, Fed, Banku Anglii, stopy 3M z OECD, VIX, Brent, EUR/USD, obligacje USA;
+- FRED (Bank Rezerwy Federalnej w St. Louis): stopy EBC i Fed, VIX, Brent, EUR/USD, obligacje USA;
 - archiwum stop procentowych NBP (stopa referencyjna).
 
 Najwazniejsza zasada: w dniu t model moze znac tylko wartosci opublikowane przed t.
@@ -27,10 +27,6 @@ NBP_STOPY = "https://static.nbp.pl/dane/stopy/stopy_procentowe_archiwum.xml"
 SERIE_FRED: dict[str, bool] = {
     "ECBDFR": False,   # stopa depozytowa EBC
     "DFF": False,      # stopa Fed
-    "IUDSOIA": False,  # SONIA, stopa overnight w Wielkiej Brytanii
-    "IR3TIB01CHM156N": True,  # stopa 3M Szwajcaria (OECD)
-    "IR3TIB01CZM156N": True,  # stopa 3M Czechy
-    "IR3TIB01NOM156N": True,  # stopa 3M Norwegia
     "VIXCLS": False,   # indeks zmiennosci S&P 500: "strach" na rynkach
     "DCOILBRENTEU": False,  # ropa Brent (USD)
     "DEXUSEU": False,  # dolary za euro
@@ -38,10 +34,8 @@ SERIE_FRED: dict[str, bool] = {
 }
 
 # Waluta -> seria stopy procentowej jej banku centralnego (albo rynku miedzybankowego)
-STOPA_ZAGRANICZNA = {
-    "EUR": "ECBDFR", "USD": "DFF", "GBP": "IUDSOIA",
-    "CHF": "IR3TIB01CHM156N", "CZK": "IR3TIB01CZM156N", "NOK": "IR3TIB01NOM156N",
-}
+# (inne waluty: Bank Anglii "IUDSOIA", stopy 3M z OECD np. "IR3TIB01CHM156N" - z flaga miesieczna w SERIE_FRED)
+STOPA_ZAGRANICZNA = {"EUR": "ECBDFR", "USD": "DFF"}
 
 
 def pobierz_fred(seria: str, od: date, klient: httpx.Client, proby: int = 4) -> pd.Series:

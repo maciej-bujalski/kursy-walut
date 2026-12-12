@@ -8,7 +8,7 @@ import "./style.css";
 import type { Indeks, Waluta, WierszBacktestu } from "./typy";
 import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
 import { rysuj, type Linia, type Pasmo } from "./wykres";
-import { kierunekCzynnika, opisCzynnika, opisReguly, wartoscCzynnika, wskazanieKupujacy, wskazanieSprzedajacy } from "./wskazanie";
+import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 
 type Widok = "krotko" | "dlugo";
 const stan: { indeks?: Indeks; waluta?: Waluta; widok: Widok } = { widok: "krotko" };
@@ -92,25 +92,21 @@ function wskazanie() {
   const w = stan.waluta!;
   const ws = w.wskazanie;
   const p21 = w.prognozy.find((p) => p.h === ws.h)!;
-  const kup = wskazanieKupujacy(ws.zmiana, ws.p_spadku);
-  const sprz = wskazanieSprzedajacy(ws.zmiana, ws.p_spadku);
   const kier = w.backtest.find((r) => r.model === "ridge" && r.h === ws.h);
   const istotny = kier?.p_kierunku != null && kier.p_kierunku < 0.05;
   const czynniki = ws.czynniki.slice(0, 6);
   const maks = Math.max(...czynniki.map((c) => Math.abs(c.wklad)), 0.01);
   $("#wskazanie").innerHTML = `
-    <p class="wniosek">Model czynnikowy: za miesiąc ok. <span class="liczba">${zl(p21.srodek)}</span> zł
-      (${procent(ws.zmiana, 2, true)}), szansa spadku ${procent(ws.p_spadku, 0)}.</p>
-    <div class="decyzje">
-      <div class="decyzja ${kup.klasa}"><p class="etykieta-male">Kupujesz ${w.kod}</p><p class="slowo">${kup.slowo}</p>
-        <p class="male">${opisReguly(ws.regula_kupno, "kupno")}</p></div>
-      <div class="decyzja ${sprz.klasa}"><p class="etykieta-male">Sprzedajesz ${w.kod}</p><p class="slowo">${sprz.slowo}</p>
-        <p class="male">${opisReguly(ws.regula_sprzedaz, "sprzedaz")}</p></div>
+    <div class="decyzje">${w.porady.map((p) => `
+      <div class="decyzja ${p.poziom}"><p class="etykieta-male">${p.strona === "kupno" ? "Kupujesz" : "Sprzedajesz"} ${w.kod}</p>
+        <p class="slowo">${p.haslo}</p>
+        <ul class="powody">${p.powody.map((z) => `<li>${z}</li>`).join("")}</ul></div>`).join("")}
     </div>
-    <p class="male">Reguła: kupujący czeka miesiąc, gdy model przewiduje spadek, a sprzedający, gdy przewiduje wzrost.
-      Sprawdzona na ${ws.regula_kupno.n} dniach od 2020 roku; model w każdym dniu znał tylko wcześniejsze dane.
-      ${kier?.trafnosc != null ? `Kierunek na miesiąc model trafiał w ${procent(kier.trafnosc * 100, 0)} przypadków, ` +
-        (istotny ? "istotnie lepiej niż rzut monetą." : "co nie jest istotnie lepsze od rzutu monetą: traktuj wskazanie jako jedną z przesłanek, nie pewność.") : ""}</p>
+    <h3 class="podtytul">Co mówi rynek</h3>
+    <ul class="powody">${w.rynek.map((z) => `<li>${z}</li>`).join("")}</ul>
+    <p class="male">Model za miesiąc: ok. ${zl(p21.srodek)} zł (${procent(ws.zmiana, 2, true)}).
+      ${kier?.trafnosc != null ? `Kierunek na miesiąc trafiał w ${procent(kier.trafnosc * 100, 0)} przypadków` +
+        (istotny ? ", istotnie lepiej niż rzut monetą." : ", co nie jest pewną przewagą: porada to przesłanka, nie gwarancja.") : ""}</p>
     <h3 class="podtytul">Co dziś najmocniej wpływa na prognozę</h3>
     <div class="czynniki">${czynniki.map((c) => `
       <div class="czynnik">

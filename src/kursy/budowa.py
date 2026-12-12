@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from kursy import analiza, cechy, czynniki, czynnikowe, dane, modele, sygnal
+from kursy import analiza, cechy, czynniki, czynnikowe, dane, modele, porada, sygnal
 from kursy.konfiguracja import HORYZONTY, WALUTY
 
 START_BACKTESTU = "2020-01-01"  # okres oceny: od 2020 (pandemia, wojna, inflacja: rozne rezimy rynku)
@@ -84,6 +84,11 @@ def oblicz(a: pd.DataFrame, c: pd.DataFrame, cz: dict, kod: str, nazwa: str,
     rok_c = cw[cw.index > cw.index[-1] - pd.Timedelta(days=365)]
     m = analiza.marza(rok_c)
     ewaluacja = s[s.index >= pd.Timestamp(start_backtestu)]
+    lista_czynnikow = [{"cecha": k, "wklad": _zaokr(v, 3), "wartosc": _zaokr(wartosci[k], 4)}
+                       for k, v in wklady.sort_values(key=np.abs, ascending=False).items()]
+    pozycja = sygnal.sygnal(s)["pozycja"]
+    regula = {st: analiza.ocena_reguly(s, dzienne[(MODEL_NA_ZYWO, 21)], 21, st, start_backtestu)
+              for st in ("kupno", "sprzedaz")}
     wynik = {
         "kod": kod,
         "nazwa": nazwa,
@@ -102,11 +107,13 @@ def oblicz(a: pd.DataFrame, c: pd.DataFrame, cz: dict, kod: str, nazwa: str,
             "h": 21,
             "zmiana": p21["zmiana"],
             "p_spadku": p21["p_spadku"],
-            "regula_kupno": analiza.ocena_reguly(s, dzienne[(MODEL_NA_ZYWO, 21)], 21, "kupno", start_backtestu),
-            "regula_sprzedaz": analiza.ocena_reguly(s, dzienne[(MODEL_NA_ZYWO, 21)], 21, "sprzedaz", start_backtestu),
-            "czynniki": [{"cecha": k, "wklad": _zaokr(v, 3), "wartosc": _zaokr(wartosci[k], 4)}
-                         for k, v in wklady.sort_values(key=np.abs, ascending=False).items()],
+            "regula_kupno": regula["kupno"],
+            "regula_sprzedaz": regula["sprzedaz"],
+            "czynniki": lista_czynnikow,
         },
+        "porady": [porada.porada(st, kod, pozycja, p21["p_spadku"], regula[st], (p21["d80"], p21["g80"]))
+                   for st in ("kupno", "sprzedaz")],
+        "rynek": porada.rynek(kod, lista_czynnikow),
         "backtest": [{k: (_zaokr(v, 6) if isinstance(v, float) else v) for k, v in r.items()}
                      for r in podsum.to_dict("records")],
         "backtest_okres": {"od": wyniki["data_prognozy"].min().date().isoformat(),
