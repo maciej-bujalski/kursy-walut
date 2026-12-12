@@ -51,8 +51,8 @@ export function zdanieSprzedajacy(o: Ocena, kod: string): string {
 export function szansa(pSpadku: number): string {
   if (Math.abs(pSpadku - 50) < 5) return `${procent(pSpadku, 0)}, czyli jak rzut monetą`;
   return pSpadku > 50
-    ? `${procent(pSpadku, 0)}: w podobnych okresach kurs częściej spadał`
-    : `${procent(pSpadku, 0)}: w podobnych okresach kurs częściej rósł`;
+    ? `${procent(pSpadku, 0)}: model czynnikowy wskazuje raczej spadek`
+    : `${procent(pSpadku, 0)}: model czynnikowy wskazuje raczej wzrost`;
 }
 
 export function wniosekBacktestu(wiersze: WierszBacktestu[], nazwy: Record<string, string>): string {

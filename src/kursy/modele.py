@@ -128,13 +128,20 @@ def backtest(
                 s = sciezka[h - 1]
                 (d80, g80), (d95, g95) = granice[h][0.8], granice[h][0.95]
                 wiersze.append((nazwa, h, daty[t], np.exp(s), np.exp(x[t + h]),
-                                np.exp(s + d80), np.exp(s + g80), np.exp(s + d95), np.exp(s + g95)))
+                                np.exp(s + d80), np.exp(s + g80), np.exp(s + d95), np.exp(s + g95), np.exp(x[t])))
     return pd.DataFrame(wiersze, columns=["model", "h", "data_prognozy", "prognoza", "rzeczywisty",
-                                          "dolny80", "gorny80", "dolny95", "gorny95"])
+                                          "dolny80", "gorny80", "dolny95", "gorny95", "kurs_startowy"])
 
 
-def podsumuj(wyniki: pd.DataFrame) -> pd.DataFrame:
-    """MAE (zl), MAPE (%), pokrycie przedzialow i blad wzgledem modelu naiwnego (<1 = lepszy)."""
+def podsumuj(wyniki: pd.DataFrame, krok: int = 5) -> pd.DataFrame:
+    """MAE (zl), MAPE (%), pokrycie przedzialow, blad wzgledem naiwnego (<1 = lepszy) i trafnosc kierunku.
+
+    Trafnosc kierunku: jak czesto model dobrze wskazal, czy kurs wzrosnie czy spadnie (tylko modele,
+    ktore przewiduja jakas zmiane). p_kierunku: czy trafnosc jest istotnie wyzsza niz 50% (rzut moneta);
+    prognozy sie nakladaja, wiec liczbe niezaleznych prob zmniejszamy do n * krok / h.
+    """
+    from math import erf, sqrt
+
     w = wyniki.assign(
         blad=(wyniki["prognoza"] - wyniki["rzeczywisty"]).abs(),
         w80=wyniki["rzeczywisty"].between(wyniki["dolny80"], wyniki["gorny80"]),
@@ -147,6 +154,21 @@ def podsumuj(wyniki: pd.DataFrame) -> pd.DataFrame:
     ).reset_index()
     naiwny_mae = s[s["model"] == "naiwny"].set_index("h")["mae"]
     s["wzgledem_naiwnego"] = s["mae"] / s["h"].map(naiwny_mae)
+    trafnosc, p_kierunku = [], []
+    for model, h in zip(s["model"], s["h"]):
+        g = w[(w["model"] == model) & (w["h"] == h)]
+        if "kurs_startowy" not in g or (np.abs(g["prognoza"] / g["kurs_startowy"] - 1) < 1e-9).all():
+            trafnosc.append(np.nan)
+            p_kierunku.append(np.nan)
+            continue
+        traf = float((np.sign(g["prognoza"] - g["kurs_startowy"])
+                      == np.sign(g["rzeczywisty"] - g["kurs_startowy"])).mean())
+        n_ef = len(g) * min(1.0, krok / h)
+        z = (traf - 0.5) / sqrt(0.25 / n_ef)
+        trafnosc.append(traf)
+        p_kierunku.append(1 - 0.5 * (1 + erf(z / sqrt(2))))
+    s["trafnosc"] = trafnosc
+    s["p_kierunku"] = p_kierunku
     return s
 
 

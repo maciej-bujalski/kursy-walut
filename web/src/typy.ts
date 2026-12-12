@@ -14,13 +14,15 @@ export interface Okno { percentyl: number; srednia: number; min: number; max: nu
 
 export interface Prognoza {
   h: number; etykieta: string; data: string; model: string;
-  srodek: number; d80: number; g80: number; d95: number; g95: number; p_spadku: number;
+  zmiana: number; srodek: number; d80: number; g80: number; d95: number; g95: number; p_spadku: number;
 }
 
 export interface WierszBacktestu {
   model: string; h: number; mae: number; mape: number; pokrycie80: number; pokrycie95: number;
-  n: number; wzgledem_naiwnego: number; p_dm: number;
+  n: number; wzgledem_naiwnego: number; p_dm: number; trafnosc: number | null; p_kierunku: number | null;
 }
+
+export interface Regula { roznica: number; trafnosc: number; czekanie: number; zawsze_czekaj: number; n: number }
 
 export interface Strategia { roznica: number; lepiej: number; remis: number; n: number }
 
@@ -32,6 +34,11 @@ export interface Waluta {
   sygnal: { kurs: number; data: string; okna: Record<"30" | "90" | "365", Okno>; pozycja: number; ocena: Ocena };
   prognozy: Prognoza[];
   sciezki: Record<"krotka" | "dluga", { model: string; punkty: [string, number, number, number, number, number][] }>;
+  wskazanie: {
+    h: number; zmiana: number; p_spadku: number;
+    regula_kupno: Regula; regula_sprzedaz: Regula;
+    czynniki: { cecha: string; wklad: number; wartosc: number | null }[];
+  };
   backtest: WierszBacktestu[];
   backtest_okres: { od: string; do: string; punkty: number; krok: number };
   analizy: {

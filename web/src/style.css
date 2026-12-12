@@ -114,6 +114,16 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
 .tor0 b { position: absolute; top: 2px; bottom: 2px; background: var(--seria); border-radius: 2px; }
 .slupek .liczba { text-align: right; }
 
+.podtytul { margin: 16px 0 8px; font-size: 14px; }
+.decyzje { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+.decyzja { border: 1px solid var(--linia); border-radius: 10px; padding: 12px 14px; }
+.decyzja .slowo { font-size: 20px; font-weight: 600; margin: 2px 0 6px; }
+.decyzja.czekaj { border-color: var(--seria); }
+.decyzja.teraz { border-color: var(--tekst); }
+.czynniki { margin: 8px 0; }
+.czynnik { display: grid; grid-template-columns: minmax(150px, 1.3fr) 1fr 120px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; border-bottom: 1px solid var(--siatka); }
+.czynnik small { display: block; color: var(--przygaszony); font-size: 11px; }
+.czynnik .liczba { text-align: right; }
 .instalacja p { margin-top: 8px; }
 .stopka { text-align: center; color: var(--przygaszony); font-size: 12px; padding: 8px 0 16px; }
 
@@ -129,4 +139,6 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
   .waluta .kurs, .waluta .zmiana { justify-self: start; }
   input, select, textarea { font-size: 16px; } /* iOS nie powieksza strony przy wejsciu w pole */
   .slupek { grid-template-columns: 90px 1fr 70px; }
+  .decyzje { grid-template-columns: 1fr; }
+  .czynnik { grid-template-columns: 1fr 70px 96px; }
 }

@@ -35,6 +35,11 @@
       <div id="sygnal"></div>
     </section>
 
+    <section class="panel" aria-labelledby="t-wskazanie">
+      <h2 id="t-wskazanie">Teraz czy za miesiąc?</h2>
+      <div id="wskazanie"></div>
+    </section>
+
     <section class="panel" aria-labelledby="t-wykres">
       <div class="naglowek-sekcji">
         <h2 id="t-wykres">Kurs i prognoza</h2>
@@ -51,8 +56,9 @@
         <span><i class="l-pasmo95"></i>95% szans</span>
       </p>
       <div class="przewijana"><table id="prognozy" class="tabela"></table></div>
-      <p class="male">Przedziały pochodzą z rzeczywistych zmian kursu w danym horyzoncie od 2012 roku, bez założenia rozkładu normalnego.
-        Model wybierany jest tylko wtedy, gdy w backteście był istotnie lepszy od naiwnego; inaczej prognozą jest dzisiejszy kurs.</p>
+      <p class="male">Środek prognozy daje regresja liniowa na 15 czynnikach (stopy procentowe, VIX, ropa, dolar, ruch samego kursu),
+        uczona na danych od 2012 roku. Przedziały pochodzą z rzeczywistych zmian kursu w danym horyzoncie, bez założenia rozkładu normalnego.
+        Jak trafne były te prognozy w przeszłości, pokazuje backtest niżej.</p>
     </section>
 
     <section class="panel" aria-labelledby="t-backtest">
@@ -60,6 +66,10 @@
       <p id="backtest-wniosek" class="wniosek"></p>
       <div class="przewijana"><table id="backtest" class="tabela"></table></div>
       <p id="backtest-opis" class="male"></p>
+      <h3 class="podtytul">Trafność kierunku: czy model dobrze wskazywał wzrost albo spadek</h3>
+      <div class="przewijana"><table id="kierunek" class="tabela"></table></div>
+      <p class="male">50% to poziom rzutu monetą. Pogrubione i podkreślone: istotnie powyżej 50% (p &lt; 0,05,
+        z poprawką na nakładające się prognozy).</p>
     </section>
 
     <section class="panel" aria-labelledby="t-kantor">

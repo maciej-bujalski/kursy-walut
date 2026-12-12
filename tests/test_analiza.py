@@ -34,3 +34,15 @@ def test_marza_kantoru_nbp_w_procentach():
     c = pd.DataFrame({"kupno": [4.0, 4.0], "sprzedaz": [4.08, 4.12]},
                      index=pd.bdate_range("2026-01-01", periods=2))
     assert np.allclose(analiza.marza(c).to_numpy(), [1.98, 2.96], atol=0.01)
+
+
+def test_regula_kup_albo_czekaj_wedlug_prognozy():
+    daty = pd.bdate_range("2020-01-01", periods=300)
+    kurs = pd.Series(4 + 0.1 * np.sin(np.arange(300) / 5), index=daty)
+    # idealna prognoza: znak przyszlej zmiany za 21 sesji
+    prognoza = np.log(kurs).shift(-21) - np.log(kurs)
+    w = analiza.ocena_reguly(kurs, prognoza, h=21, strona="kupno", od="2020-01-01")
+    assert w["roznica"] < 0 and w["trafnosc"] == 1.0
+    assert 0 < w["czekanie"] < 1
+    s = analiza.ocena_reguly(kurs, prognoza, h=21, strona="sprzedaz", od="2020-01-01")
+    assert s["roznica"] > 0

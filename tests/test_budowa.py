@@ -14,6 +14,9 @@ def _dane(tmp_path, n=1800):
     c = pd.DataFrame({"data": daty, "waluta": "EUR", "kupno": (kurs * 0.99).round(4),
                       "sprzedaz": (kurs * 1.01).round(4)})
     a.to_csv(tmp_path / "kursy_a.csv", index=False)
+    wiersze = [(d, seria, 1.0 + i) for i, seria in enumerate(["NBP_REF", "ECBDFR", "VIXCLS", "DCOILBRENTEU", "DEXUSEU", "DGS10"])
+               for d in pd.bdate_range(end="2026-12-11", periods=n + 300)]
+    pd.DataFrame(wiersze, columns=["data", "seria", "wartosc"]).to_csv(tmp_path / "czynniki.csv", index=False)
     c.to_csv(tmp_path / "kursy_c.csv", index=False)
 
 
@@ -34,3 +37,8 @@ def test_buduje_indeks_i_plik_waluty(tmp_path):
     assert len(eur["sciezki"]["dluga"]["punkty"]) == 252
     assert {"model", "h", "mae", "mape", "wzgledem_naiwnego", "p_dm"} <= set(eur["backtest"][0])
     assert eur["backtest_okres"]["od"] >= "2023-01-01"
+    assert {"naiwny", "ridge", "gbm"} <= {r["model"] for r in eur["backtest"]}
+    w = eur["wskazanie"]
+    assert w["h"] == 21 and len(w["czynniki"]) == 15
+    assert {"roznica", "trafnosc", "czekanie", "zawsze_czekaj", "n"} <= set(w["regula_kupno"])
+    assert "NaN" not in (wyjscie / "EUR.json").read_text()

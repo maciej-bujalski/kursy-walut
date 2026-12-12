@@ -33,14 +33,14 @@ describe("opis sygnału", () => {
   });
   it("szansa spadku blisko 50% opisana jako rzut monetą", () => {
     expect(szansa(51.6)).toContain("jak rzut monetą");
-    expect(szansa(62)).toContain("częściej spadał");
-    expect(szansa(35)).toContain("częściej rósł");
+    expect(szansa(62)).toContain("raczej spadek");
+    expect(szansa(35)).toContain("raczej wzrost");
   });
 });
 
 describe("wniosek z backtestu", () => {
   const wiersz = (model: string, h: number, w: number, p: number) => ({
-    model, h, wzgledem_naiwnego: w, p_dm: p, mae: 0, mape: 0, pokrycie80: 0.8, pokrycie95: 0.95, n: 300,
+    model, h, wzgledem_naiwnego: w, p_dm: p, mae: 0, mape: 0, pokrycie80: 0.8, pokrycie95: 0.95, n: 300, trafnosc: null, p_kierunku: null,
   });
   it("uczciwie mówi, że nikt nie pobił naiwnego", () => {
     const t = wniosekBacktestu([wiersz("naiwny", 21, 1, 1), wiersz("ets", 21, 0.99, 0.4)], { ets: "ETS" });

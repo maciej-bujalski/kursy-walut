@@ -114,3 +114,19 @@ def test_odchylenia_domyslnie_z_calej_historii_a_okno_je_skraca():
     x = np.r_[np.cumsum(np.full(2000, 0.01)), np.zeros(10)]
     assert len(modele.odchylenia(x, 1)) == len(x) - 1
     assert len(modele.odchylenia(x, 1, okno=100)) == 99
+
+
+def test_podsumowanie_liczy_trafnosc_kierunku_dla_modeli_z_kierunkiem():
+    wyniki = pd.DataFrame({
+        "model": ["naiwny"] * 4 + ["ridge"] * 4,
+        "h": [21] * 8,
+        "data_prognozy": list(pd.bdate_range("2024-01-01", periods=4)) * 2,
+        "kurs_startowy": [4.0] * 8,
+        "prognoza": [4.0] * 4 + [4.1, 3.9, 4.1, 3.9],
+        "rzeczywisty": [4.2, 3.8, 4.2, 4.2] * 2,
+        "dolny80": [3.0] * 8, "gorny80": [5.0] * 8, "dolny95": [3.0] * 8, "gorny95": [5.0] * 8,
+    })
+    s = modele.podsumuj(wyniki, krok=5).set_index("model")
+    assert np.isnan(s.loc["naiwny", "trafnosc"])
+    assert np.isclose(s.loc["ridge", "trafnosc"], 0.75)
+    assert 0 < s.loc["ridge", "p_kierunku"] < 1

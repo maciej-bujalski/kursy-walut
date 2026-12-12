@@ -47,3 +47,25 @@ def ocena_strategii(kurs: pd.Series, okno: int, prog: float, strona: str, od: st
 def marza(c: pd.DataFrame) -> pd.Series:
     """Roznica sprzedaz - kupno w tabeli C jako % kursu sredniego z tych dwoch."""
     return (c["sprzedaz"] - c["kupno"]) / ((c["sprzedaz"] + c["kupno"]) / 2) * 100
+
+
+def ocena_reguly(kurs: pd.Series, prognoza: pd.Series, h: int, strona: str, od: str) -> dict:
+    """Regula "teraz czy za h sesji" wedlug prognozy modelu, sprawdzona na historii.
+
+    Kupujacy: jesli model przewiduje spadek kursu, czeka h sesji, inaczej kupuje od razu.
+    Sprzedajacy: czeka, gdy model przewiduje wzrost. Wynik wzgledem wymiany od razu:
+    roznica (% kursu, dla kupujacego ujemna = taniej), trafnosc decyzji i jak czesto regula kazala czekac.
+    Dla porownania: wynik reguly "zawsze czekaj" (to pokazuje, ile dal sam trend w tym okresie).
+    """
+    k = kurs.to_numpy()
+    p = prognoza.reindex(kurs.index).to_numpy()
+    starty = [i for i in np.where(kurs.index >= pd.Timestamp(od))[0] if i + h < len(k) and not np.isnan(p[i])]
+    zmiana = np.array([(k[i + h] / k[i] - 1) * 100 for i in starty])
+    czekaj = np.array([p[i] < 0 if strona == "kupno" else p[i] > 0 for i in starty])
+    roznica = np.where(czekaj, zmiana, 0.0)
+    korzystne_czekanie = zmiana < 0 if strona == "kupno" else zmiana > 0
+    return {"roznica": round(float(roznica.mean()), 3),
+            "trafnosc": round(float((czekaj == korzystne_czekanie).mean()), 3),
+            "czekanie": round(float(czekaj.mean()), 3),
+            "zawsze_czekaj": round(float(zmiana.mean()), 3),
+            "n": int(len(starty))}

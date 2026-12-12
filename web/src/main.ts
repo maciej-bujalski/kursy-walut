@@ -8,6 +8,7 @@ import "./style.css";
 import type { Indeks, Waluta, WierszBacktestu } from "./typy";
 import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
 import { rysuj, type Linia, type Pasmo } from "./wykres";
+import { kierunekCzynnika, opisCzynnika, opisReguly, wartoscCzynnika, wskazanieKupujacy, wskazanieSprzedajacy } from "./wskazanie";
 
 type Widok = "krotko" | "dlugo";
 const stan: { indeks?: Indeks; waluta?: Waluta; widok: Widok } = { widok: "krotko" };
@@ -87,6 +88,41 @@ function sygnal() {
       (średnio w roku ${procent(w.tabela_c.marza_srednia, 2)}). W banku lub kantorze marża bywa inna.</p>`;
 }
 
+function wskazanie() {
+  const w = stan.waluta!;
+  const ws = w.wskazanie;
+  const p21 = w.prognozy.find((p) => p.h === ws.h)!;
+  const kup = wskazanieKupujacy(ws.zmiana, ws.p_spadku);
+  const sprz = wskazanieSprzedajacy(ws.zmiana, ws.p_spadku);
+  const kier = w.backtest.find((r) => r.model === "ridge" && r.h === ws.h);
+  const istotny = kier?.p_kierunku != null && kier.p_kierunku < 0.05;
+  const czynniki = ws.czynniki.slice(0, 6);
+  const maks = Math.max(...czynniki.map((c) => Math.abs(c.wklad)), 0.01);
+  $("#wskazanie").innerHTML = `
+    <p class="wniosek">Model czynnikowy: za miesiąc ok. <span class="liczba">${zl(p21.srodek)}</span> zł
+      (${procent(ws.zmiana, 2, true)}), szansa spadku ${procent(ws.p_spadku, 0)}.</p>
+    <div class="decyzje">
+      <div class="decyzja ${kup.klasa}"><p class="etykieta-male">Kupujesz ${w.kod}</p><p class="slowo">${kup.slowo}</p>
+        <p class="male">${opisReguly(ws.regula_kupno, "kupno")}</p></div>
+      <div class="decyzja ${sprz.klasa}"><p class="etykieta-male">Sprzedajesz ${w.kod}</p><p class="slowo">${sprz.slowo}</p>
+        <p class="male">${opisReguly(ws.regula_sprzedaz, "sprzedaz")}</p></div>
+    </div>
+    <p class="male">Reguła: kupujący czeka miesiąc, gdy model przewiduje spadek, a sprzedający, gdy przewiduje wzrost.
+      Sprawdzona na ${ws.regula_kupno.n} dniach od 2020 roku; model w każdym dniu znał tylko wcześniejsze dane.
+      ${kier?.trafnosc != null ? `Kierunek na miesiąc model trafiał w ${procent(kier.trafnosc * 100, 0)} przypadków, ` +
+        (istotny ? "istotnie lepiej niż rzut monetą." : "co nie jest istotnie lepsze od rzutu monetą: traktuj wskazanie jako jedną z przesłanek, nie pewność.") : ""}</p>
+    <h3 class="podtytul">Co dziś najmocniej wpływa na prognozę</h3>
+    <div class="czynniki">${czynniki.map((c) => `
+      <div class="czynnik">
+        <span class="nazwa">${opisCzynnika(c.cecha)}<small>${c.wartosc == null ? "brak danych" : wartoscCzynnika(c.cecha, c.wartosc)}</small></span>
+        <span class="tor0"><b style="${c.wklad < 0 ? "right:50%" : "left:50%"};width:${(Math.abs(c.wklad) / maks) * 50}%"></b></span>
+        <span class="liczba">${procent(c.wklad, 2, true)}<small>${kierunekCzynnika(c.wklad)}</small></span>
+      </div>`).join("")}
+    </div>
+    <p class="male">Wkład = o ile dany czynnik przesuwa prognozę na miesiąc względem przeciętnej sytuacji.
+      Kurs w górę oznacza słabszego złotego (waluta droższa).</p>`;
+}
+
 function rysujWykresy() {
   const w = stan.waluta!;
   const sciezka = w.sciezki[stan.widok === "krotko" ? "krotka" : "dluga"];
@@ -123,10 +159,10 @@ function rysujWykresy() {
 function prognozy() {
   const w = stan.waluta!;
   const m = stan.indeks!.modele;
-  $("#prognozy").innerHTML = `<thead><tr><th>Horyzont</th><th>Do dnia</th><th>Prognoza</th>
+  $("#prognozy").innerHTML = `<thead><tr><th>Horyzont</th><th>Do dnia</th><th>Prognoza</th><th>Zmiana</th>
     <th>80% szans w zakresie</th><th>95% szans</th><th>Szansa spadku</th><th>Model</th></tr></thead><tbody>
     ${w.prognozy.map((p) => `<tr><th scope="row">${p.etykieta}</th><td>${data(p.data, false)}</td>
-      <td class="liczba">${zl(p.srodek)}</td><td class="liczba">${zl(p.d80)} – ${zl(p.g80)}</td>
+      <td class="liczba">${zl(p.srodek)}</td><td class="liczba">${procent(p.zmiana, 2, true)}</td><td class="liczba">${zl(p.d80)} – ${zl(p.g80)}</td>
       <td class="liczba">${zl(p.d95)} – ${zl(p.g95)}</td><td class="liczba">${procent(p.p_spadku, 0)}</td>
       <td class="model">${m[p.model]}</td></tr>`).join("")}</tbody>`;
 }
@@ -155,6 +191,14 @@ function backtest() {
     `${okres.punkty} prognoz z każdego modelu, startujących co ${okres.krok} sesji od ${data(okres.od)} do ${data(okres.do)}. ` +
     "Wiersz modelu naiwnego pokazuje średni błąd procentowy (MAPE), pozostałe: o ile błąd (MAE) był większy (+) lub mniejszy (−) niż naiwnego.";
   $("#backtest-wniosek").textContent = wniosekBacktestu(w.backtest, i.modele);
+  const zKierunkiem = modele.filter((m) => w.backtest.some((r) => r.model === m && r.trafnosc != null));
+  $("#kierunek").innerHTML = `<thead><tr><th>Model</th>${hs.map((h) => `<th>${i.horyzonty[h]}</th>`).join("")}</tr></thead>
+    <tbody>${zKierunkiem.map((m) => `<tr><th scope="row">${i.modele[m]}</th>${hs.map((h) => {
+      const r = w.backtest.find((x) => x.model === m && x.h === h);
+      if (!r || r.trafnosc == null) return "<td></td>";
+      const ist = r.p_kierunku != null && r.p_kierunku < 0.05;
+      return `<td class="liczba${ist ? " istotny" : ""}${r.trafnosc < 0.5 ? " gorszy" : ""}">${procent(r.trafnosc * 100, 0)}</td>`;
+    }).join("")}</tr>`).join("")}</tbody>`;
 }
 
 function analizy() {
@@ -197,6 +241,7 @@ async function wybierz(kod: string) {
   history.replaceState(null, "", `#${kod}`);
   listaWalut();
   sygnal();
+  wskazanie();
   rysujWykresy();
   prognozy();
   backtest();

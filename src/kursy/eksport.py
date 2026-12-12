@@ -5,11 +5,10 @@
 
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
-from kursy import analiza, budowa, dane, modele
-from kursy.konfiguracja import HORYZONTY, WALUTY
+from kursy import analiza, budowa, czynniki, dane
+from kursy.konfiguracja import WALUTY
 
 
 def _zapisz(df: pd.DataFrame, plik: Path) -> None:
@@ -22,27 +21,22 @@ def eksportuj(katalog_danych: Path, wyjscie: Path, waluty: dict[str, str] = WALU
     wyjscie.mkdir(parents=True, exist_ok=True)
     a = dane.wczytaj(katalog_danych, "a")
     c = dane.wczytaj(katalog_danych, "c")
-    a = a[a["waluta"].isin(waluty)]
-    kursy = a.merge(c, on=["data", "waluta"], how="left")
+    cz = czynniki.wczytaj(katalog_danych)
+    kursy = a[a["waluta"].isin(waluty)].merge(c, on=["data", "waluta"], how="left")
     kursy["marza_proc"] = analiza.marza(kursy).round(4)
     _zapisz(kursy, wyjscie / "kursy.csv")
     _zapisz(pd.DataFrame({"waluta": list(waluty), "nazwa": list(waluty.values())}), wyjscie / "waluty.csv")
 
     sygnaly, prognozy, backtesty, szczegoly = [], [], [], []
     for kod, nazwa in waluty.items():
-        w = budowa.waluta(a, c, kod, nazwa, start_backtestu, krok)
+        w, wyn = budowa.oblicz(a, c, cz, kod, nazwa, start_backtestu, krok)
         s = w["sygnal"]
         sygnaly.append({"waluta": kod, "data": s["data"], "kurs": s["kurs"], "pozycja": s["pozycja"], "ocena": s["ocena"],
                         **{f"percentyl_{d}": o["percentyl"] for d, o in s["okna"].items()},
                         **{f"odchylenie_{d}_proc": o["odchylenie"] for d, o in s["okna"].items()}})
         prognozy += [{"waluta": kod, **p} for p in w["prognozy"]]
         backtesty += [{"waluta": kod, **r} for r in w["backtest"]]
-        # pojedyncze prognozy z backtestu: do wykresu "prognoza vs rzeczywistosc" w Power BI
-        s_kurs = a[a["waluta"] == kod].set_index("data")["kurs"].sort_index()
-        x = np.log(s_kurs.to_numpy())
-        start = int(s_kurs.index.searchsorted(pd.Timestamp(start_backtestu)))
-        wyn = modele.backtest(x, s_kurs.index, list(HORYZONTY), start=start, krok=krok)
-        szczegoly.append(wyn.assign(waluta=kod))
+        szczegoly.append(wyn.assign(waluta=kod))  # kazda prognoza z backtestu: "prognoza a rzeczywistosc"
     _zapisz(pd.DataFrame(sygnaly), wyjscie / "sygnal.csv")
     _zapisz(pd.DataFrame(prognozy), wyjscie / "prognozy.csv")
     _zapisz(pd.DataFrame(backtesty), wyjscie / "backtest.csv")

@@ -23,7 +23,7 @@ permissions:
 jobs:
   dane:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -34,7 +34,11 @@ jobs:
       - name: Pobranie kursow z NBP i kontrola jakosci
         run: uv run python -m kursy.dane | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Zapis nowych kursow w repo
+      - name: Czynniki (stopy procentowe, VIX, ropa, dolar)
+        # FRED bywa wolny albo niedostepny: wtedy liczymy na ostatnich zapisanych czynnikach
+        run: uv run python -m kursy.czynniki || echo "Czynniki niepobrane, uzyte zapisane w repo." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Zapis nowych danych w repo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -42,7 +46,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "Brak nowych kursow." >> "$GITHUB_STEP_SUMMARY"
           else
-            git commit -m "Kursy NBP z $(date +%F)"
+            git commit -m "Kursy NBP i czynniki z $(date +%F)"
             git push
           fi
 
