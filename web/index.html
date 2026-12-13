@@ -40,6 +40,18 @@
       <div id="wskazanie"></div>
     </section>
 
+    <section class="panel" aria-labelledby="t-kalkulator">
+      <h2 id="t-kalkulator">Ile to kosztuje</h2>
+      <div class="kalkulator">
+        <div class="przelacznik" role="group" aria-label="Strona wymiany">
+          <button type="button" data-strona="kupno" aria-pressed="true">Kupuję</button>
+          <button type="button" data-strona="sprzedaz" aria-pressed="false">Sprzedaję</button>
+        </div>
+        <label class="pole"><input id="kwota" type="text" inputmode="decimal" autocomplete="off" value="1 000" aria-label="Kwota w walucie"><span id="kwota-kod"></span></label>
+      </div>
+      <div id="kalkulator-wynik"></div>
+    </section>
+
     <section class="panel" aria-labelledby="t-wykres">
       <div class="naglowek-sekcji">
         <h2 id="t-wykres">Kurs i prognoza</h2>

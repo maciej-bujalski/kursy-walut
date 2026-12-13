@@ -8,10 +8,12 @@ import "./style.css";
 import type { Indeks, Waluta, WierszBacktestu } from "./typy";
 import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
 import { rysuj, type Linia, type Pasmo } from "./wykres";
+import { czytajKwote, przelicz, type Strona } from "./kalkulator";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 
 type Widok = "krotko" | "dlugo";
-const stan: { indeks?: Indeks; waluta?: Waluta; widok: Widok } = { widok: "krotko" };
+const stan: { indeks?: Indeks; waluta?: Waluta; widok: Widok; strona: Strona } = {
+  widok: "krotko", strona: (localStorage.getItem("strona") as Strona) ?? "kupno" };
 const $ = <T extends HTMLElement>(s: string) => document.querySelector(s) as T;
 const czas = (iso: string) => Date.parse(iso + "T00:00:00Z");
 const zl = (v: number) => liczba(v, 4);
@@ -117,6 +119,33 @@ function wskazanie() {
     </div>
     <p class="male">Wkład = o ile dany czynnik przesuwa prognozę na miesiąc względem przeciętnej sytuacji.
       Kurs w górę oznacza słabszego złotego (waluta droższa).</p>`;
+}
+
+function kalkulator() {
+  const w = stan.waluta!;
+  const kwota = czytajKwote($<HTMLInputElement>("#kwota").value);
+  const p = w.prognozy.find((x) => x.h === 21)!;
+  const c = w.tabela_c;
+  const r = przelicz(kwota, stan.strona, {
+    kupno: c.kupno.at(-1)!, sprzedaz: c.sprzedaz.at(-1)!, sredni: w.sygnal.kurs, prognoza: p });
+  const kupuje = stan.strona === "kupno";
+  const zl2 = (v: number) => `${liczba(v, 2)} zł`;
+  $("#kwota-kod").textContent = w.kod;
+  document.querySelectorAll("[data-strona]").forEach((b) =>
+    b.setAttribute("aria-pressed", String((b as HTMLElement).dataset.strona === stan.strona)));
+  if (kwota === 0) { $("#kalkulator-wynik").innerHTML = '<p class="male">Wpisz kwotę w walucie, np. 1 000.</p>'; return; }
+  const roznica = (v: number) => procent((v / r.dzis - 1) * 100, 1, true);
+  $("#kalkulator-wynik").innerHTML = `
+    <dl class="liczby">
+      <div><dt>${kupuje ? "Zapłacisz dziś" : "Dostaniesz dziś"}</dt><dd>${zl2(r.dzis)}</dd>
+        <dd class="male">po kursie ${zl(kupuje ? c.sprzedaz.at(-1)! : c.kupno.at(-1)!)} zł (${kupuje ? "sprzedaż" : "kupno"}, tabela C NBP)</dd></div>
+      <div><dt>Za miesiąc, 80% szans w zakresie</dt><dd>${zl2(r.od)} – ${zl2(r.do)}</dd>
+        <dd class="male">od ${roznica(r.od)} do ${roznica(r.do)}; model: ok. ${zl2(r.srodek)}</dd></div>
+    </dl>
+    <p class="male">${kupuje
+      ? `W najgorszym typowym scenariuszu czekanie kosztuje ${zl2(Math.max(r.do - r.dzis, 0))} więcej, w najlepszym oszczędzasz ${zl2(Math.max(r.dzis - r.od, 0))}.`
+      : `W najgorszym typowym scenariuszu po miesiącu dostajesz ${zl2(Math.max(r.dzis - r.od, 0))} mniej, w najlepszym ${zl2(Math.max(r.do - r.dzis, 0))} więcej.`}
+      Kantor lub bank może mieć inną marżę niż tabela C NBP.</p>`;
 }
 
 function rysujWykresy() {
@@ -238,6 +267,7 @@ async function wybierz(kod: string) {
   listaWalut();
   sygnal();
   wskazanie();
+  kalkulator();
   rysujWykresy();
   prognozy();
   backtest();
@@ -253,6 +283,15 @@ async function start() {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-kod]");
     if (b) wybierz(b.dataset.kod!);
   });
+  const kwota = $<HTMLInputElement>("#kwota");
+  kwota.value = localStorage.getItem("kwota") ?? kwota.value;
+  kwota.addEventListener("input", () => { localStorage.setItem("kwota", kwota.value); if (stan.waluta) kalkulator(); });
+  document.querySelectorAll<HTMLButtonElement>("[data-strona]").forEach((b) =>
+    b.addEventListener("click", () => {
+      stan.strona = b.dataset.strona as Strona;
+      localStorage.setItem("strona", stan.strona);
+      kalkulator();
+    }));
   document.querySelectorAll<HTMLButtonElement>("[data-widok]").forEach((b) =>
     b.addEventListener("click", () => {
       stan.widok = b.dataset.widok as Widok;

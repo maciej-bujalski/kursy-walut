@@ -126,6 +126,11 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
 .czynnik { display: grid; grid-template-columns: minmax(150px, 1.3fr) 1fr 120px; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; border-bottom: 1px solid var(--siatka); }
 .czynnik small { display: block; color: var(--przygaszony); font-size: 11px; }
 .czynnik .liczba { text-align: right; }
+.kalkulator { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+.pole { display: inline-flex; align-items: center; gap: 8px; background: var(--tlo); border: 1px solid var(--linia); border-radius: 8px; padding: 4px 10px; }
+.pole input { width: 130px; background: transparent; border: 0; color: var(--tekst); font: 500 18px "IBM Plex Mono", monospace; text-align: right; outline: none; }
+.pole:focus-within { border-color: var(--seria); }
+.pole span { color: var(--przygaszony); font-weight: 600; }
 .instalacja p { margin-top: 8px; }
 .stopka { text-align: center; color: var(--przygaszony); font-size: 12px; padding: 8px 0 16px; }
 
@@ -141,6 +146,7 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
   .waluta .kurs, .waluta .zmiana { justify-self: start; }
   input, select, textarea { font-size: 16px; } /* iOS nie powieksza strony przy wejsciu w pole */
   .slupek { grid-template-columns: 90px 1fr 70px; }
-  .decyzje { grid-template-columns: 1fr; }
+  .decyzje, #kalkulator-wynik .liczby { grid-template-columns: 1fr; }
+  #kalkulator-wynik dd:not(.male) { font-size: 19px; white-space: nowrap; }
   .czynnik { grid-template-columns: 1fr 70px 96px; }
 }

@@ -26,7 +26,7 @@ Nie ma serwera: dane i prognozy liczy co dzień GitHub Actions, a strona leży n
 
 ## Waluty
 
-EUR i USD względem złotego (wyniki backtestu niżej obejmują też CHF, GBP, CZK i NOK z wcześniejszej wersji).
+EUR i USD względem złotego.
 Kolejną walutę dodaje się w [`src/kursy/konfiguracja.py`](src/kursy/konfiguracja.py) i stopę jej banku centralnego
 w [`src/kursy/czynniki.py`](src/kursy/czynniki.py).
 
@@ -37,6 +37,14 @@ z modelu czynnikowego na miesiąc. Oba za wymianą: „Teraz to dobry moment na 
 jeden: „Raczej teraz” / „Raczej wstrzymaj się”; sprzeczne: „Bez pośpiechu: wymień część teraz, resztę później”.
 Pod poradą są powody, wynik podpowiedzi w przeszłości, zakres, w którym kurs zwykle jest za miesiąc,
 i sekcja „Co mówi rynek” (najsilniejsze czynniki opisane zdaniami).
+
+![Porada na dziś i czynniki](docs/porada.jpg)
+
+## Ile to kosztuje
+
+Kalkulator: wpisujesz kwotę w walucie i stronę (kupuję albo sprzedaję). Dziś liczy po kursie sprzedaży albo kupna
+z tabeli C NBP, a za miesiąc pokazuje zakres 80% i środek prognozy, przesunięte o tę samą zmianę co kurs średni.
+Do tego zdanie, ile w typowym najgorszym i najlepszym scenariuszu daje czekanie. Kwota i strona zapamiętują się na urządzeniu.
 
 ## Wskaźnik „kiedy wymieniać”
 
@@ -52,12 +60,8 @@ dnia z percentylem 90-dniowym ≤ 20, a jeśli taki dzień nie nadejdzie, ostatn
 |---|---|---|
 | EUR | −0,08% | 47% |
 | USD | −0,03% | 44% |
-| CHF | −0,04% | 44% |
-| GBP | −0,21% | 48% |
-| CZK | +0,15% | 36% |
-| NOK | −0,11% | 42% |
 
-Średnio wychodzi minimalnie taniej (poza CZK), ale różnice to ułamki procenta, mniejsze niż marża kantoru NBP (ok. 2%),
+Średnio wychodzi minimalnie taniej, ale różnice to ułamki procenta, mniejsze niż marża kantoru NBP (ok. 2%),
 a strategia częściej przegrywa lub remisuje, niż wygrywa. Wskaźnik opisuje więc położenie kursu, a nie przewiduje jego ruchu.
 
 ![Analizy historyczne](docs/analizy.jpg)
@@ -81,18 +85,18 @@ Przedziały niepewności 80% i 95% pochodzą z empirycznego rozkładu zmian kurs
 horyzontu i waluty (ostatni punkt jest rok przed końcem danych, żeby dało się sprawdzić prognozę roczną).
 W punkcie startu model widzi tylko dane do tego dnia.
 
-Średnio dla 6 walut; wiersz modelu naiwnego to MAPE, pozostałe to zmiana błędu MAE względem naiwnego (minus = lepiej):
+Średnio dla EUR i USD; wiersz modelu naiwnego to MAPE, pozostałe to zmiana błędu MAE względem naiwnego (minus = lepiej):
 
 | Model | 1 dzień | tydzień | 2 tygodnie | miesiąc | 3 miesiące | 6 miesięcy | rok |
 |---|---|---|---|---|---|---|---|
-| Naiwny (kurs jak dziś), MAPE | 0,39% | 0,84% | 1,20% | 1,74% | 2,70% | 3,35% | 5,44% |
-| Dryf z ostatniego roku | +0,3% | +1,0% | +1,7% | +3,7% | +8,1% | +22,4% | +40,9% |
-| Średnia z 21 dni | +167,0% | +48,6% | +23,2% | +11,1% | +1,0% | +3,4% | +2,0% |
-| Powrót do średniej (AR(1)) | +0,1% | +2,3% | +4,9% | +9,1% | +24,4% | +36,9% | +19,7% |
-| Wygładzanie wykładnicze (ETS) | +0,4% | +1,0% | +1,0% | +1,1% | +1,2% | +1,1% | +1,2% |
-| Kombinacja modeli | −0,1% | +0,4% | +0,7% | +1,2% | +4,1% | +6,0% | +2,7% |
-| Czynniki: regresja liniowa | +0,5% | +2,8% | +4,9% | +7,8% | +15,1% | +25,2% | +26,6% |
-| Czynniki: gradient boosting | +2,7% | +6,2% | +11,5% | +15,0% | +19,3% | +22,4% | +23,4% |
+| Naiwny (kurs jak dziś), MAPE | 0,39% | 0,87% | 1,28% | 1,89% | 2,97% | 3,57% | 5,48% |
+| Dryf z ostatniego roku | +0,2% | +1,1% | +2,3% | +2,8% | +8,6% | +22,7% | +46,8% |
+| Średnia z 21 dni | +182,8% | +53,0% | +24,1% | +9,0% | −0,3% | +1,3% | +2,0% |
+| Powrót do średniej (AR(1)) | +0,1% | +2,2% | +3,0% | +7,0% | +24,1% | +43,8% | +28,5% |
+| Wygładzanie wykładnicze (ETS) | 0,0% | +0,3% | +0,6% | +0,8% | +0,5% | +0,8% | +0,4% |
+| Kombinacja modeli | −0,2% | +0,3% | +0,3% | +0,8% | +4,9% | +9,5% | +6,0% |
+| Czynniki: regresja liniowa | +0,7% | +3,2% | +4,4% | +5,0% | +5,7% | +9,3% | +28,3% |
+| Czynniki: gradient boosting | +2,9% | +4,3% | +8,4% | +10,6% | +14,4% | +19,1% | +16,9% |
 
 **Wniosek:** żaden model nie był istotnie lepszy od naiwnego (test Diebolda-Mariano, p < 0,05) dla żadnej waluty
 i żadnego horyzontu, także modele z czynnikami rynkowymi. To znany wynik w ekonomii (zagadka Meese'a i Rogoffa):
@@ -104,7 +108,7 @@ w którym kurs zwykle się porusza; środek prognozy pochodzi z modelu czynnikow
 Modele czynnikowe uczą się zależności zmiany kursu od zmiennych, które ekonomicznie mogą na nią wpływać
 (źródła: FRED i archiwum stóp NBP, pobierane codziennie):
 
-- różnica stóp procentowych: stopa referencyjna NBP minus stopa EBC, Fed, Banku Anglii albo 3-miesięczna stopa w Szwajcarii, Czechach i Norwegii;
+- różnica stóp procentowych: stopa referencyjna NBP minus stopa depozytowa EBC (dla EUR) albo stopa Fed (dla USD);
 - strach na rynkach (VIX) i jego zmiana, ropa Brent, kurs euro do dolara, rentowność 10-letnich obligacji USA;
 - ruch samego kursu (tydzień, miesiąc, kwartał, rok), odchylenie od średnich, zmienność, ruch EUR/PLN.
 
@@ -118,30 +122,26 @@ Ta reguła sprawdzona na 1735 dniach od 2020 r. (zmiana kursu względem wymiany 
 |---|---|---|---|---|---|
 | EUR | 58% | +8,1% | −0,14% | +0,20% | +0,07% |
 | USD | 51% | +2,0% | +0,03% | +0,09% | +0,12% |
-| CHF | 48% | +17,8% | +0,08% | +0,19% | +0,27% |
-| GBP | 52% | +6,0% | −0,06% | +0,16% | +0,09% |
-| CZK | 48% | +8,7% | −0,03% | +0,13% | +0,10% |
-| NOK | 54% | +3,9% | −0,09% | +0,09% | +0,01% |
 
 Dla kupującego minus to taniej, dla sprzedającego plus to więcej złotych. Najlepiej wypada EUR (58% trafnych kierunków,
-średnio 0,14% taniej), ale żadna trafność nie jest istotnie wyższa od 50% po uwzględnieniu nakładania się prognoz.
-Dla USD i CHF reguła wypada gorzej niż proste „zawsze czekaj” albo „kup od razu”. Wskazanie to jedna z przesłanek,
+średnio 0,14% taniej), ale ta trafność nie jest istotnie wyższa od 50% (p = 0,08) po uwzględnieniu nakładania się prognoz.
+Dla USD (50% trafnych kierunków) reguła wypada gorzej niż proste „zawsze czekaj” albo „kup od razu”. Wskazanie to jedna z przesłanek,
 a aplikacja pokazuje, które czynniki dziś najmocniej przesuwają prognozę.
 
-Kalibracja przedziałów (jak często kurs rzeczywiście w nich był, średnio dla 6 walut):
+Kalibracja przedziałów (jak często kurs rzeczywiście w nich był, średnio dla EUR i USD):
 
 | | 1 dzień | tydzień | 2 tygodnie | miesiąc | 3 miesiące | 6 miesięcy | rok |
 |---|---|---|---|---|---|---|---|
-| przedział 80% | 77% | 80% | 79% | 78% | 79% | 80% | 74% |
-| przedział 95% | 94% | 95% | 95% | 94% | 94% | 94% | 88% |
+| przedział 80% | 78% | 80% | 78% | 76% | 81% | 80% | 73% |
+| przedział 95% | 94% | 95% | 95% | 94% | 92% | 94% | 91% |
 
 Do pół roku przedziały trzymają poziom. Dla roku są trochę za wąskie: nawet od 2012 r. to tylko kilkanaście
 niezależnych lat, a okres 2020–2025 był wyjątkowo zmienny. Pierwsza wersja brała zmiany tylko z ostatnich 5 lat
-i dla roku dawała 65% zamiast 80%; całą historię wybrałem na podstawie tego porównania (na tych samych punktach backtestu),
+i dla roku dawała 65% zamiast 80% (liczone wtedy dla sześciu walut); całą historię wybrałem na podstawie tego porównania (na tych samych punktach backtestu),
 więc to wynik dopasowany do tego okresu, a nie niezależny test.
 
-![Prognoza na rok](docs/prognoza.jpg)
-![Backtest w aplikacji, jasny motyw](docs/jasny.jpg)
+![Kalkulator i prognoza na miesiąc](docs/prognoza.jpg)
+![Porada w jasnym motywie](docs/jasny.jpg)
 
 ## Jak to działa
 

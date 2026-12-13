@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { czytajKwote, przelicz } from "./kalkulator";
+
+const rynek = {
+  kupno: 4.0, sprzedaz: 4.1, // tabela C: bank kupuje po 4,0, sprzedaje po 4,1
+  sredni: 4.05,
+  prognoza: { srodek: 4.05 * 0.98, d80: 4.05 * 0.96, g80: 4.05 * 1.02 },
+};
+
+describe("przelicz", () => {
+  it("kupujacy placi po kursie sprzedazy, za miesiac w zakresie 80%", () => {
+    const w = przelicz(1000, "kupno", rynek);
+    expect(w.dzis).toBeCloseTo(4100, 6);
+    expect(w.srodek).toBeCloseTo(4100 * 0.98, 6);
+    expect(w.od).toBeCloseTo(4100 * 0.96, 6);
+    expect(w.do).toBeCloseTo(4100 * 1.02, 6);
+  });
+
+  it("sprzedajacy dostaje kurs kupna", () => {
+    const w = przelicz(500, "sprzedaz", rynek);
+    expect(w.dzis).toBeCloseTo(2000, 6);
+    expect(w.od).toBeCloseTo(2000 * 0.96, 6);
+    expect(w.do).toBeCloseTo(2000 * 1.02, 6);
+  });
+
+  it("zero lub ujemna kwota daje zera", () => {
+    const w = przelicz(-5, "kupno", rynek);
+    expect([w.dzis, w.srodek, w.od, w.do]).toEqual([0, 0, 0, 0]);
+  });
+});
+
+describe("czytajKwote", () => {
+  it("rozumie polski zapis", () => {
+    expect(czytajKwote("1 250,50")).toBe(1250.5);
+    expect(czytajKwote("1250.5")).toBe(1250.5);
+    expect(czytajKwote("2 000")).toBe(2000);
+  });
+  it("pusty lub bledny tekst to 0", () => {
+    expect(czytajKwote("")).toBe(0);
+    expect(czytajKwote("abc")).toBe(0);
+  });
+});
