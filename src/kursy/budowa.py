@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from kursy import analiza, cechy, czynniki, czynnikowe, dane, modele, porada, sygnal
+from kursy import analiza, cechy, czynniki, czynnikowe, dane, dziennik, modele, porada, sygnal
 from kursy.konfiguracja import HORYZONTY, WALUTY
 
 START_BACKTESTU = "2020-01-01"  # okres oceny: od 2020 (pandemia, wojna, inflacja: rozne rezimy rynku)
@@ -123,6 +123,8 @@ def oblicz(a: pd.DataFrame, c: pd.DataFrame, cz: dict, kod: str, nazwa: str,
             "dni_tygodnia": analiza.dni_tygodnia(ewaluacja),
             "strategia_kupno": analiza.ocena_strategii(s, 21, 20, "kupno", start_backtestu),
             "strategia_sprzedaz": analiza.ocena_strategii(s, 21, 80, "sprzedaz", start_backtestu),
+            "czesci_kupno": analiza.ocena_czesci(s, 4, 5, "kupno", start_backtestu),
+            "czesci_sprzedaz": analiza.ocena_czesci(s, 4, 5, "sprzedaz", start_backtestu),
         },
     }
     return wynik, wszystkie
@@ -138,6 +140,12 @@ def zbuduj(katalog_danych: Path, wyjscie: Path, waluty: dict[str, str] = WALUTY,
     lista = []
     for kod, nazwa in waluty.items():
         w, _ = oblicz(a, c, cz, kod, nazwa, start_backtestu, krok)
+        # dziennik porad: zapis dzisiejszej porady i rozliczenie tych sprzed miesiaca
+        h = w["historia"]
+        dziennik.dopisz(katalog_danych, h["daty"][-1], kod, w["porady"], h["kurs"][-1], w["wskazanie"]["p_spadku"])
+        kurs = pd.Series(h["kurs"], index=pd.to_datetime(h["daty"]))
+        wpisy, podsum = dziennik.rozlicz(dziennik.wczytaj(katalog_danych), kurs, kod, h=w["wskazanie"]["h"])
+        w["dziennik"] = {"wpisy": wpisy, "podsumowanie": podsum}
         (wyjscie / f"{kod}.json").write_text(json.dumps(w, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
         kurs = w["historia"]["kurs"]
         lista.append({"kod": kod, "nazwa": nazwa, "kurs": kurs[-1],

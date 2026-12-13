@@ -21,6 +21,7 @@ Nie ma serwera: dane i prognozy liczy co dzień GitHub Actions, a strona leży n
 | Inżynieria danych | przyrostowe pobieranie tabel A i C z API NBP (kawałki po 93 dni, ponawianie przy błędach), historia od 2012 r. w CSV, kontrola jakości (duplikaty, luki, skoki kursu, kupno < sprzedaż), harmonogram w GitHub Actions, wdrożenie na Pages |
 | Analiza danych | położenie kursu (percentyle), odchylenie od średnich, marża kantoru NBP, efekt dnia tygodnia, ocena „czy czekanie na niski kurs pomagało” |
 | Modelowanie | 8 modeli prognoz (w tym 2 na 15 czynnikach rynkowych), backtest z przesuwanym punktem startu, test Diebolda-Mariano z poprawką Neweya-Westa, kalibracja przedziałów niepewności |
+| Monitoring modelu | dziennik porad: każda porada zapisana z kursem i rozliczona po miesiącu na prawdziwych danych, nie tylko w backteście; powiadomienia na telefon (ntfy) o zmianie porady i przekroczeniu progu |
 | Aplikacja | statyczna PWA (Vite + TypeScript), wykresy SVG bez bibliotek, ciemny i jasny motyw, układ na telefon, tablet i komputer, tryb offline |
 | Power BI | `uv run python -m kursy.eksport`: tabele CSV gotowe do raportu |
 
@@ -44,7 +45,34 @@ i sekcja „Co mówi rynek” (najsilniejsze czynniki opisane zdaniami).
 
 Kalkulator: wpisujesz kwotę w walucie i stronę (kupuję albo sprzedaję). Dziś liczy po kursie sprzedaży albo kupna
 z tabeli C NBP, a za miesiąc pokazuje zakres 80% i środek prognozy, przesunięte o tę samą zmianę co kurs średni.
-Do tego zdanie, ile w typowym najgorszym i najlepszym scenariuszu daje czekanie. Kwota i strona zapamiętują się na urządzeniu.
+Do tego zdanie, ile w typowym najgorszym i najlepszym scenariuszu daje czekanie. Można wpisać marżę swojego kantoru
+(o ile procent jego kurs jest gorszy od średniego NBP); puste pole oznacza kurs z tabeli C. Kwota, strona i marża zapamiętują się na urządzeniu.
+
+**Plan w 4 częściach** (co tydzień) z wynikiem na historii od 2020 r. (1741 przypadków): wymiana całej kwoty jednego dnia
+w 5% najgorszych przypadków wychodziła o tyle gorzej od średniego kursu z tych 16 sesji, a w 4 częściach o tyle:
+
+| Waluta | Strona | Jednego dnia | W 4 częściach |
+|---|---|---|---|
+| EUR | kupno | 1,21% | 0,24% |
+| EUR | sprzedaż | 1,25% | 0,23% |
+| USD | kupno | 2,40% | 0,41% |
+| USD | sprzedaż | 2,45% | 0,42% |
+
+Średnio obie metody wychodzą tak samo (różnica do 0,03%): części nie poprawiają kursu, tylko chronią przed złym dniem.
+
+![Kalkulator z marżą, plan w częściach i dziennik porad](docs/kalkulator.jpg)
+
+## Dziennik porad i powiadomienia
+
+Przy każdej budowie porada dla kupującego i sprzedającego trafia do `dane/dziennik_porad.csv` razem z kursem.
+Po 21 sesjach jest rozliczana: „wstrzymaj się” jest trafne, gdy kupującemu kurs potem spadł (sprzedającemu wzrósł),
+„teraz” odwrotnie, a „wymień część teraz” nie jest oceniane. Aplikacja pokazuje bilans trafnych porad i ostatnie wpisy.
+Dziennik prowadzony jest od 11 grudnia 2026 r., więc pierwsze rozliczenia pojawią się w połowie stycznia 2027 r.
+
+Powiadomienia: po budowie [`kursy.powiadomienia`](src/kursy/powiadomienia.py) porównuje dwa ostatnie dni dziennika
+i wysyła wiadomość przez [ntfy](https://ntfy.sh), gdy porada się zmieniła albo kurs przekroczył próg z [`alerty.json`](alerty.json)
+(np. `"kupno_ponizej": 4.40`). Wiadomość idzie raz na dzień danych. Temat ntfy jest w sekrecie repozytorium `NTFY_TEMAT`;
+bez sekretu krok niczego nie wysyła.
 
 ## Wskaźnik „kiedy wymieniać”
 
@@ -151,6 +179,7 @@ FRED, NBP ─> kursy.czynniki ──> dane/czynniki.csv (stopy, VIX, ropa, dolar
                   │
                   └─ kontrola jakości: błąd = czerwony przebieg w Actions
 kursy.budowa ──> web/public/dane/*.json (sygnał, prognozy, backtest, analizy)
+             └─> dane/dziennik_porad.csv ──> kursy.powiadomienia ──> ntfy (telefon)
 web/ (Vite) ──> web/dist ──> GitHub Pages
 ```
 

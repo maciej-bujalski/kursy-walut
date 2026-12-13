@@ -131,6 +131,12 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
 .pole input { width: 130px; background: transparent; border: 0; color: var(--tekst); font: 500 18px "IBM Plex Mono", monospace; text-align: right; outline: none; }
 .pole:focus-within { border-color: var(--seria); }
 .pole span { color: var(--przygaszony); font-weight: 600; }
+.pole-male span { font-weight: 400; font-size: 13px; }
+.pole-male input { width: 80px; font-size: 16px; }
+.plan { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; margin: 4px 0 10px; }
+.plan li { border: 1px solid var(--linia); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.plan li span { font-size: 12px; color: var(--przygaszony); }
+.przygaszony { color: var(--przygaszony); }
 .instalacja p { margin-top: 8px; }
 .stopka { text-align: center; color: var(--przygaszony); font-size: 12px; padding: 8px 0 16px; }
 
@@ -147,6 +153,7 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
   input, select, textarea { font-size: 16px; } /* iOS nie powieksza strony przy wejsciu w pole */
   .slupek { grid-template-columns: 90px 1fr 70px; }
   .decyzje, #kalkulator-wynik .liczby { grid-template-columns: 1fr; }
+  .plan { grid-template-columns: 1fr 1fr; }
   #kalkulator-wynik dd:not(.male) { font-size: 19px; white-space: nowrap; }
   .czynnik { grid-template-columns: 1fr 70px 96px; }
 }

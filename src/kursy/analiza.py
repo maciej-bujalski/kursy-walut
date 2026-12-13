@@ -69,3 +69,26 @@ def ocena_reguly(kurs: pd.Series, prognoza: pd.Series, h: int, strona: str, od: 
             "czekanie": round(float(czekaj.mean()), 3),
             "zawsze_czekaj": round(float(zmiana.mean()), 3),
             "n": int(len(starty))}
+
+
+def ocena_czesci(kurs: pd.Series, czesci: int, co: int, strona: str, od: str) -> dict:
+    """Wymiana w `czesci` rownych czesciach co `co` sesji kontra cala kwota pierwszego dnia.
+
+    Obie wersje porownane ze srednim kursem z tego samego okresu (ile "trafiles w zly dzien").
+    Wynik w % kursu; "najgorsze" to 5% najgorszych przypadkow dla danej strony (dodatnie = gorzej:
+    kupujacy przeplaca, sprzedajacy dostaje mniej).
+    """
+    k = kurs.to_numpy()
+    dl = co * (czesci - 1)
+    starty = [s for s in np.where(kurs.index >= pd.Timestamp(od))[0] if s + dl < len(k)]
+    jedn, czes = [], []
+    for s in starty:
+        srednia = k[s:s + dl + 1].mean()
+        jedn.append((k[s] / srednia - 1) * 100)
+        czes.append((k[s:s + dl + 1:co].mean() / srednia - 1) * 100)
+    jedn, czes = np.array(jedn), np.array(czes)
+    znak = 1 if strona == "kupno" else -1
+    return {"srednio_jednorazowo": round(float(jedn.mean()), 3), "srednio_czesciami": round(float(czes.mean()), 3),
+            "najgorsze_jednorazowo": round(float(np.percentile(znak * jedn, 95)), 3),
+            "najgorsze_czesciami": round(float(np.percentile(znak * czes, 95)), 3),
+            "czesci": czesci, "co": co, "n": int(len(starty))}

@@ -8,7 +8,7 @@ import "./style.css";
 import type { Indeks, Waluta, WierszBacktestu } from "./typy";
 import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
 import { rysuj, type Linia, type Pasmo } from "./wykres";
-import { czytajKwote, przelicz, type Strona } from "./kalkulator";
+import { czytajKwote, czytajMarze, dodajSesje, przelicz, type Strona } from "./kalkulator";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 
 type Widok = "krotko" | "dlugo";
@@ -124,28 +124,74 @@ function wskazanie() {
 function kalkulator() {
   const w = stan.waluta!;
   const kwota = czytajKwote($<HTMLInputElement>("#kwota").value);
+  const marza = czytajMarze($<HTMLInputElement>("#marza").value);
   const p = w.prognozy.find((x) => x.h === 21)!;
   const c = w.tabela_c;
   const r = przelicz(kwota, stan.strona, {
-    kupno: c.kupno.at(-1)!, sprzedaz: c.sprzedaz.at(-1)!, sredni: w.sygnal.kurs, prognoza: p });
+    kupno: c.kupno.at(-1)!, sprzedaz: c.sprzedaz.at(-1)!, sredni: w.sygnal.kurs, prognoza: p }, marza);
   const kupuje = stan.strona === "kupno";
   const zl2 = (v: number) => `${liczba(v, 2)} zł`;
   $("#kwota-kod").textContent = w.kod;
   document.querySelectorAll("[data-strona]").forEach((b) =>
     b.setAttribute("aria-pressed", String((b as HTMLElement).dataset.strona === stan.strona)));
-  if (kwota === 0) { $("#kalkulator-wynik").innerHTML = '<p class="male">Wpisz kwotę w walucie, np. 1 000.</p>'; return; }
+  if (kwota === 0) {
+    $("#kalkulator-wynik").innerHTML = '<p class="male">Wpisz kwotę w walucie, np. 1 000.</p>';
+    $("#plan-czesci").innerHTML = "";
+    return;
+  }
+  const kursTeraz = r.dzis / kwota;
+  const zrodlo = marza == null ? `${kupuje ? "sprzedaż" : "kupno"}, tabela C NBP` : `średni NBP ${kupuje ? "+" : "−"} ${liczba(marza, 2)}%`;
   const roznica = (v: number) => procent((v / r.dzis - 1) * 100, 1, true);
   $("#kalkulator-wynik").innerHTML = `
     <dl class="liczby">
       <div><dt>${kupuje ? "Zapłacisz dziś" : "Dostaniesz dziś"}</dt><dd>${zl2(r.dzis)}</dd>
-        <dd class="male">po kursie ${zl(kupuje ? c.sprzedaz.at(-1)! : c.kupno.at(-1)!)} zł (${kupuje ? "sprzedaż" : "kupno"}, tabela C NBP)</dd></div>
+        <dd class="male">po kursie ${zl(kursTeraz)} zł (${zrodlo})</dd></div>
       <div><dt>Za miesiąc, 80% szans w zakresie</dt><dd>${zl2(r.od)} – ${zl2(r.do)}</dd>
         <dd class="male">od ${roznica(r.od)} do ${roznica(r.do)}; model: ok. ${zl2(r.srodek)}</dd></div>
     </dl>
     <p class="male">${kupuje
       ? `W najgorszym typowym scenariuszu czekanie kosztuje ${zl2(Math.max(r.do - r.dzis, 0))} więcej, w najlepszym oszczędzasz ${zl2(Math.max(r.dzis - r.od, 0))}.`
       : `W najgorszym typowym scenariuszu po miesiącu dostajesz ${zl2(Math.max(r.dzis - r.od, 0))} mniej, w najlepszym ${zl2(Math.max(r.do - r.dzis, 0))} więcej.`}
-      Kantor lub bank może mieć inną marżę niż tabela C NBP.</p>`;
+      ${marza == null ? "Kantor lub bank może mieć inną marżę niż tabela C NBP: wpisz swoją wyżej." : ""}</p>`;
+  planCzesci(kwota, kursTeraz);
+}
+
+function planCzesci(kwota: number, kursTeraz: number) {
+  const w = stan.waluta!;
+  const kupuje = stan.strona === "kupno";
+  const cz = kupuje ? w.analizy.czesci_kupno : w.analizy.czesci_sprzedaz;
+  const za = (dni: number) => { const d = new Date(); d.setDate(d.getDate() + dni);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const terminy = Array.from({ length: cz.czesci }, (_, i) => (i === 0 ? "dziś" : data(za(7 * i), false)));
+  const czesc = kwota / cz.czesci;
+  const wartosc = kwota * kursTeraz;
+  const zl2 = (v: number) => `${liczba(v, 2)} zł`;
+  $("#plan-czesci").innerHTML = `
+    <ol class="plan">${terminy.map((t) => `<li><span>${t}</span><b class="liczba">${liczba(czesc, 2)} ${w.kod}</b></li>`).join("")}</ol>
+    <p class="male">Od 2020 r. (${liczba(cz.n, 0)} przypadków) ${kupuje ? "kupno" : "sprzedaż"} całej kwoty jednego dnia w 5% najgorszych przypadków
+      wychodziło o ${procent(cz.najgorsze_jednorazowo, 2)} ${kupuje ? "drożej" : "gorzej"} od średniego kursu z tych ${cz.co * (cz.czesci - 1) + 1} sesji
+      (dla tej kwoty ok. ${zl2(wartosc * cz.najgorsze_jednorazowo / 100)}), a w ${cz.czesci} częściach co tydzień o ${procent(cz.najgorsze_czesciami, 2)}
+      (ok. ${zl2(wartosc * cz.najgorsze_czesciami / 100)}). Średnio obie metody wychodzą tak samo: części nie dają lepszego kursu,
+      tylko chronią przed trafieniem w zły dzień.</p>`;
+}
+
+function dziennikPorad() {
+  const dz = stan.waluta!.dziennik;
+  const p = dz.podsumowanie;
+  const pierwszy = dz.wpisy.at(-1)?.data;
+  $("#dziennik-wniosek").textContent = p.ocenione > 0
+    ? `Trafne porady: ${p.trafne} z ${p.ocenione} (${procent((p.trafne / p.ocenione) * 100, 0)}). Czeka na rozliczenie: ${p.czeka}.`
+    : pierwszy
+      ? `Dziennik prowadzony od ${data(pierwszy)}. Pierwsze rozliczenie po 21 sesjach, ok. ${data(dodajSesje(pierwszy, 21))} (święta mogą to przesunąć).`
+      : "Dziennik jest jeszcze pusty.";
+  const wynik = (t: boolean | null, kursPo: number | null, poziom: string) =>
+    kursPo == null ? '<span class="przygaszony">czeka</span>' : poziom === "czesciami" ? '<span class="przygaszony">bez oceny</span>'
+      : t === null ? "bez zmiany" : t ? "<b>trafna</b>" : "nietrafna";
+  $("#dziennik").innerHTML = `<thead><tr><th>Dzień</th><th>Strona</th><th>Porada</th><th>Kurs wtedy</th><th>Po miesiącu</th><th>Wynik</th></tr></thead>
+    <tbody>${dz.wpisy.slice(0, 20).map((x) => `<tr><td>${data(x.data, false)}</td><td>${x.strona === "kupno" ? "kupno" : "sprzedaż"}</td>
+      <td>${x.haslo}</td><td class="liczba">${zl(x.kurs)}</td>
+      <td class="liczba">${x.kurs_po == null ? "" : `${zl(x.kurs_po)} (${procent(x.zmiana!, 2, true)})`}</td>
+      <td>${wynik(x.trafna, x.kurs_po, x.poziom)}</td></tr>`).join("")}</tbody>`;
 }
 
 function rysujWykresy() {
@@ -268,6 +314,7 @@ async function wybierz(kod: string) {
   sygnal();
   wskazanie();
   kalkulator();
+  dziennikPorad();
   rysujWykresy();
   prognozy();
   backtest();
@@ -286,6 +333,9 @@ async function start() {
   const kwota = $<HTMLInputElement>("#kwota");
   kwota.value = localStorage.getItem("kwota") ?? kwota.value;
   kwota.addEventListener("input", () => { localStorage.setItem("kwota", kwota.value); if (stan.waluta) kalkulator(); });
+  const marza = $<HTMLInputElement>("#marza");
+  marza.value = localStorage.getItem("marza") ?? "";
+  marza.addEventListener("input", () => { localStorage.setItem("marza", marza.value); if (stan.waluta) kalkulator(); });
   document.querySelectorAll<HTMLButtonElement>("[data-strona]").forEach((b) =>
     b.addEventListener("click", () => {
       stan.strona = b.dataset.strona as Strona;

@@ -26,6 +26,16 @@ export interface Regula { roznica: number; trafnosc: number; czekanie: number; z
 
 export interface Strategia { roznica: number; lepiej: number; remis: number; n: number }
 
+export interface Czesci {
+  srednio_jednorazowo: number; srednio_czesciami: number;
+  najgorsze_jednorazowo: number; najgorsze_czesciami: number; czesci: number; co: number; n: number;
+}
+
+export interface WpisDziennika {
+  data: string; strona: "kupno" | "sprzedaz"; poziom: string; haslo: string;
+  kurs: number; kurs_po: number | null; zmiana: number | null; trafna: boolean | null;
+}
+
 export interface Waluta {
   kod: string;
   nazwa: string;
@@ -47,5 +57,8 @@ export interface Waluta {
     dni_tygodnia: { dzien: string; odchylenie: number; blad_sredniej: number }[];
     strategia_kupno: Strategia;
     strategia_sprzedaz: Strategia;
+    czesci_kupno: Czesci;
+    czesci_sprzedaz: Czesci;
   };
+  dziennik: { wpisy: WpisDziennika[]; podsumowanie: { ocenione: number; trafne: number; czeka: number } };
 }

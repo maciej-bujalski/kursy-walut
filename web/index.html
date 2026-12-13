@@ -48,8 +48,20 @@
           <button type="button" data-strona="sprzedaz" aria-pressed="false">Sprzedaję</button>
         </div>
         <label class="pole"><input id="kwota" type="text" inputmode="decimal" autocomplete="off" value="1 000" aria-label="Kwota w walucie"><span id="kwota-kod"></span></label>
+        <label class="pole pole-male"><span>marża kantoru</span><input id="marza" type="text" inputmode="decimal" autocomplete="off" placeholder="tabela C" aria-label="Marża twojego kantoru w procentach"><span>%</span></label>
       </div>
+      <p class="male">Marża: o ile procent kurs Twojego kantoru jest gorszy od średniego NBP. Puste pole: kurs z tabeli C NBP.</p>
       <div id="kalkulator-wynik"></div>
+      <h3 class="podtytul">Plan: wymiana w 4 częściach</h3>
+      <div id="plan-czesci"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="t-dziennik">
+      <h2 id="t-dziennik">Dziennik porad: czy się sprawdziły</h2>
+      <p id="dziennik-wniosek" class="wniosek"></p>
+      <div class="przewijana"><table id="dziennik" class="tabela"></table></div>
+      <p class="male">Każdego dnia zapisuje się porada i kurs. Po miesiącu (21 sesjach) porada jest rozliczana: „wstrzymaj się” jest trafne,
+        gdy kupującemu kurs potem spadł, a sprzedającemu wzrósł; „teraz” odwrotnie. „Wymień część teraz” nie jest oceniane.</p>
     </section>
 
     <section class="panel" aria-labelledby="t-wykres">

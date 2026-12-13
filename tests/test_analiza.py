@@ -46,3 +46,17 @@ def test_regula_kup_albo_czekaj_wedlug_prognozy():
     assert 0 < w["czekanie"] < 1
     s = analiza.ocena_reguly(kurs, prognoza, h=21, strona="sprzedaz", od="2020-01-01")
     assert s["roznica"] > 0
+
+
+def test_ocena_czesci_zmniejsza_najgorsze_przypadki():
+    import numpy as np
+    import pandas as pd
+    from kursy.analiza import ocena_czesci
+
+    rng = np.random.default_rng(0)
+    daty = pd.bdate_range("2019-01-01", periods=800)
+    kurs = pd.Series(4 * np.exp(np.cumsum(rng.normal(0, 0.004, 800))), index=daty)
+    w = ocena_czesci(kurs, czesci=4, co=5, strona="kupno", od="2019-06-01")
+    assert w["n"] > 500
+    assert w["najgorsze_czesciami"] < w["najgorsze_jednorazowo"]
+    assert abs(w["srednio_czesciami"]) < 0.5

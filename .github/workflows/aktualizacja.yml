@@ -53,6 +53,19 @@ jobs:
       - name: Prognozy, backtest i pliki JSON
         run: uv run python -m kursy.budowa
 
+      - name: Powiadomienia na telefon (zmiana porady, progi z alerty.json)
+        env:
+          NTFY_TEMAT: ${{ secrets.NTFY_TEMAT }}
+        run: uv run python -m kursy.powiadomienia || echo "Powiadomienia niewyslane." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Zapis dziennika porad
+        run: |
+          git add dane/
+          if ! git diff --cached --quiet; then
+            git commit -m "Dziennik porad z $(date +%F)"
+            git push
+          fi
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
