@@ -1,5 +1,5 @@
 // Polskie formaty liczb i dat oraz zdania opisujace sygnal. Bez jezyka porad ("kup teraz").
-import type { Ocena, Strategia, WierszBacktestu } from "./typy";
+import type { Monitoring, Ocena, Strategia, WierszBacktestu } from "./typy";
 
 const MINUS = "−";
 
@@ -85,4 +85,21 @@ export function wniosekDniTygodnia(dni: { odchylenie: number }[], marza: number)
       "dzień tygodnia nie ma praktycznego znaczenia.";
   }
   return `Największa różnica to ${procent(maks, 3)} przy marży kantoru NBP ${procent(marza, 2)}.`;
+}
+
+// Monitoring na zywo: pokrycie przedzialu 80% z prognoz zapisanych przed wynikiem, obok wyniku z backtestu.
+export function wniosekMonitoringu(m: Monitoring, backtest80: Record<number, number>, etykiety: Record<number, string>): string {
+  if (!m.od) return "Monitoring prognoz jeszcze się nie zaczął.";
+  const rozliczone = m.horyzonty.filter((x) => x.ocenione > 0);
+  if (!rozliczone.length) {
+    const h = m.horyzonty[0]?.h ?? 1;
+    return `Prognozy zapisywane od ${data(m.od)}. Pierwsza, na ${etykiety[h] ?? `${h} sesji`}, rozliczy się po najbliższej sesji.`;
+  }
+  const x = rozliczone.reduce((a, b) => (b.ocenione > a.ocenione ? b : a));
+  const trafione = Math.round((x.pokrycie80! * x.ocenione) / 100);
+  const bt = backtest80[x.h];
+  let zdanie = `Prognozy na ${etykiety[x.h] ?? `${x.h} sesji`}: kurs zmieścił się w przedziale 80% w ${trafione} z ${x.ocenione} przypadków (${procent(x.pokrycie80!, 0)})`;
+  zdanie += bt != null ? `, w backteście ${procent(bt * 100, 0)}.` : ".";
+  if (x.ocenione < 30) zdanie += " Przy tak małej liczbie prognoz różnice kilkunastu punktów są normalne.";
+  return zdanie;
 }

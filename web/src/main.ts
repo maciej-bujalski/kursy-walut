@@ -6,7 +6,7 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./style.css";
 
 import type { Indeks, Waluta, WierszBacktestu } from "./typy";
-import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
+import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, wniosekMonitoringu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
 import { rysuj, type Linia, type Pasmo } from "./wykres";
 import { czytajKwote, czytajMarze, przelicz, type Strona } from "./kalkulator";
 import { dodajSesje, opisSwiezosci } from "./kalendarz";
@@ -197,6 +197,29 @@ function dziennikPorad() {
       <td>${wynik(x.trafna, x.kurs_po, x.poziom)}</td></tr>`).join("")}</tbody>`;
 }
 
+function monitoringPrognoz() {
+  const w = stan.waluta!;
+  const m = w.monitoring;
+  const etykiety = Object.fromEntries(Object.entries(stan.indeks!.horyzonty).map(([h, e]) => [Number(h), e]));
+  const model = w.prognozy[0]?.model;
+  const bt = (h: number) => w.backtest.find((r) => r.model === model && r.h === h);
+  const bt80 = Object.fromEntries(m.horyzonty.map((x) => [x.h, bt(x.h)?.pokrycie80]).filter(([, v]) => v != null));
+  $("#monitoring-wniosek").textContent = wniosekMonitoringu(m, bt80 as Record<number, number>, etykiety);
+  const para = (zywo: number | null, wstecz: number | undefined, miejsca: number) =>
+    `${zywo == null ? "–" : procent(zywo, miejsca)} <span class="przygaszony">/ ${wstecz == null ? "–" : procent(wstecz, miejsca)}</span>`;
+  $("#monitoring").innerHTML = `<thead><tr><th>Horyzont</th><th>Rozliczone</th><th>Czeka</th>
+      <th>W przedziale 80%<br><span class="przygaszony">na żywo / backtest</span></th>
+      <th>W przedziale 95%<br><span class="przygaszony">na żywo / backtest</span></th>
+      <th>Średni błąd<br><span class="przygaszony">model / naiwny</span></th></tr></thead>
+    <tbody>${m.horyzonty.map((x) => {
+      const b = bt(x.h);
+      return `<tr><td>${etykiety[x.h] ?? x.h}</td><td class="liczba">${x.ocenione}</td><td class="liczba">${x.czeka}</td>
+        <td class="liczba">${para(x.pokrycie80, b ? b.pokrycie80 * 100 : undefined, 0)}</td>
+        <td class="liczba">${para(x.pokrycie95, b ? b.pokrycie95 * 100 : undefined, 0)}</td>
+        <td class="liczba">${x.mape == null ? "–" : `${procent(x.mape, 2)} <span class="przygaszony">/ ${procent(x.mape_naiwny!, 2)}</span>`}</td></tr>`;
+    }).join("")}</tbody>`;
+}
+
 function rysujWykresy() {
   const w = stan.waluta!;
   const sciezka = w.sciezki[stan.widok === "krotko" ? "krotka" : "dluga"];
@@ -360,6 +383,7 @@ async function wybierz(kod: string) {
   mojProg();
   kalkulator();
   dziennikPorad();
+  monitoringPrognoz();
   rysujWykresy();
   prognozy();
   backtest();

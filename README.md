@@ -74,6 +74,12 @@ i wysyła wiadomość przez [ntfy](https://ntfy.sh), gdy porada się zmieniła a
 (np. `"kupno_ponizej": 4.40`). Wiadomość idzie raz na dzień danych. Temat ntfy jest w sekrecie repozytorium `NTFY_TEMAT`;
 bez sekretu krok niczego nie wysyła.
 
+**Monitoring prognoz na żywo** ([`kursy.monitoring`](src/kursy/monitoring.py)): prognozy na dzień, tydzień i miesiąc
+trafiają codziennie do `dane/dziennik_prognoz.csv`, zanim znany jest wynik. Po upływie horyzontu aplikacja pokazuje,
+jak często kurs zmieścił się w przedziale 80% i 95% (obok pokrycia z backtestu) oraz średni błąd modelu i prognozy naiwnej.
+Backtest liczony jest na historii, którą znał autor modelu; ten dziennik sprawdza model na danych naprawdę nowych.
+Prowadzony od 15 grudnia 2026 r.
+
 Bez żadnej konfiguracji działają **progi w aplikacji** (sekcja „Mój próg kursu”): wpisujesz kurs, przy którym chcesz
 kupić albo sprzedać, a aplikacja przy otwarciu pokazuje, ile brakuje, i komunikat na górze, gdy kurs dojdzie do progu.
 Progi zapisują się w przeglądarce, osobno na każdym urządzeniu.

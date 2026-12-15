@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liczba, procent, data, opisOceny, wniosekStrategii, wniosekDniTygodnia, zdanieKupujacy, zdanieSprzedajacy, wniosekBacktestu, szansa } from "./teksty";
+import { liczba, procent, data, opisOceny, wniosekStrategii, wniosekDniTygodnia, zdanieKupujacy, zdanieSprzedajacy, wniosekBacktestu, szansa, wniosekMonitoringu } from "./teksty";
 
 describe("formaty polskie", () => {
   it("przecinek dziesiętny i spacja tysięcy", () => {
@@ -67,5 +67,21 @@ describe("wnioski z analiz liczone z danych", () => {
     const dni = [{ dzien: "poniedziałek", odchylenie: -0.02, blad_sredniej: 0.01 }];
     expect(wniosekDniTygodnia(dni, 2)).toContain("mniejsze niż marża");
     expect(wniosekDniTygodnia([{ ...dni[0], odchylenie: 1.5 }], 2)).not.toContain("mniejsze niż marża");
+  });
+});
+
+describe("monitoring prognoz", () => {
+  const h = (x: number, ocenione: number, pokrycie80: number | null) =>
+    ({ h: x, ocenione, czeka: 1, pokrycie80, pokrycie95: null, mape: null, mape_naiwny: null });
+  it("przed pierwszym rozliczeniem", () => {
+    expect(wniosekMonitoringu({ od: "2026-12-15", horyzonty: [h(1, 0, null), h(5, 0, null)] }, {}, { 1: "1 dzień" }))
+      .toBe("Prognozy zapisywane od 15 grudnia 2026. Pierwsza, na 1 dzień, rozliczy się po najbliższej sesji.");
+  });
+  it("porównuje pokrycie z backtestem, ostrzega przy małej próbie", () => {
+    expect(wniosekMonitoringu({ od: "2026-12-15", horyzonty: [h(1, 8, 75), h(5, 4, 100)] }, { 1: 0.784 }, { 1: "1 dzień", 5: "tydzień" }))
+      .toBe("Prognozy na 1 dzień: kurs zmieścił się w przedziale 80% w 6 z 8 przypadków (75%), w backteście 78%. Przy tak małej liczbie prognoz różnice kilkunastu punktów są normalne.");
+  });
+  it("pusty monitoring", () => {
+    expect(wniosekMonitoringu({ od: null, horyzonty: [] }, {}, {})).toBe("Monitoring prognoz jeszcze się nie zaczął.");
   });
 });

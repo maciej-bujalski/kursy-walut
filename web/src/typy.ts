@@ -36,6 +36,12 @@ export interface WpisDziennika {
   kurs: number; kurs_po: number | null; zmiana: number | null; trafna: boolean | null;
 }
 
+export interface HoryzontMonitoringu {
+  h: number; ocenione: number; czeka: number;
+  pokrycie80: number | null; pokrycie95: number | null; mape: number | null; mape_naiwny: number | null;
+}
+export interface Monitoring { od: string | null; horyzonty: HoryzontMonitoringu[] }
+
 export interface Waluta {
   kod: string;
   nazwa: string;
@@ -60,5 +66,6 @@ export interface Waluta {
     czesci_kupno: Czesci;
     czesci_sprzedaz: Czesci;
   };
+  monitoring: Monitoring;
   dziennik: { wpisy: WpisDziennika[]; podsumowanie: { ocenione: number; trafne: number; czeka: number } };
 }
