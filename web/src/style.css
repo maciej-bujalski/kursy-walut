@@ -31,6 +31,8 @@ p { margin: 0 0 8px; }
 .gora-prawo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .offline { font-size: 12px; color: var(--przygaszony); border: 1px solid var(--linia); border-radius: 6px; padding: 4px 8px; }
 button { font: inherit; color: inherit; cursor: pointer; }
+a.przycisk { color: var(--tekst); text-decoration: none; }
+.przycisk[hidden] { display: none; }
 .przycisk { background: var(--panel); border: 1px solid var(--linia); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
 
 .waluty { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 8px; margin-bottom: 16px; }
@@ -138,9 +140,19 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
 .plan li span { font-size: 12px; color: var(--przygaszony); }
 .przygaszony { color: var(--przygaszony); }
 .instalacja p { margin-top: 8px; }
+.instalacja-uklad { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: start; }
+.instrukcje { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+.instrukcje li.tu { color: var(--tekst); }
+.instrukcje li:not(.tu) { color: var(--przygaszony); }
+.instrukcje b { color: var(--tekst); }
+.przycisk-glowny { background: var(--tekst); color: var(--tlo); border-color: var(--tekst); font-weight: 600; padding: 8px 16px; font-size: 14px; }
+.qr { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--przygaszony); }
+.qr img { width: 160px; height: 160px; border-radius: 8px; background: #fff; }
 .stopka { text-align: center; color: var(--przygaszony); font-size: 12px; padding: 8px 0 16px; }
 
 @media (max-width: 600px) {
+  .instalacja-uklad { grid-template-columns: 1fr; }
+  .qr { display: none; }
   body { font-size: 14px; }
   .kurs-duzy { font-size: 34px; }
   .ocena { text-align: left; }

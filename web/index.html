@@ -23,6 +23,7 @@
     </div>
     <div class="gora-prawo">
       <span id="offline" class="offline" hidden>offline: ostatnie zapisane dane</span>
+      <a id="do-instalacji" class="przycisk" href="#instalacja">Zainstaluj</a>
       <button id="motyw" class="przycisk" type="button">Jasny motyw</button>
     </div>
   </header>
@@ -106,12 +107,22 @@
       <div id="analizy" class="analizy"></div>
     </section>
 
-    <details class="panel instalacja">
-      <summary>Jak zainstalować jako aplikację</summary>
-      <p><b>iPhone i iPad:</b> otwórz stronę w Safari, stuknij Udostępnij, potem „Do ekranu początkowego”.</p>
-      <p><b>Mac:</b> w Safari wybierz Plik, potem „Dodaj do Docka”.</p>
-      <p>Aplikacja działa też bez internetu, na ostatnich pobranych danych. Dane odświeżają się w dni robocze po publikacji tabel NBP.</p>
-    </details>
+    <section class="panel instalacja" id="instalacja" aria-labelledby="t-instalacja">
+      <h2 id="t-instalacja">Na innych urządzeniach</h2>
+      <p id="instalacja-stan" class="przygaszony"></p>
+      <div class="instalacja-uklad">
+        <div>
+          <button id="zainstaluj" class="przycisk przycisk-glowny" type="button" hidden>Zainstaluj aplikację</button>
+          <ol id="instrukcje" class="instrukcje"></ol>
+          <p class="przygaszony">Każde urządzenie pamięta własne ustawienia (waluta, kwota, marża, motyw). Dane działają też bez internetu, na ostatnich pobranych kursach, i odświeżają się w dni robocze po publikacji tabel NBP.</p>
+        </div>
+        <figure class="qr">
+          <img src="qr.svg" width="160" height="160" alt="Kod QR z adresem aplikacji">
+          <figcaption>Zeskanuj aparatem telefonu</figcaption>
+          <button id="kopiuj-link" class="przycisk" type="button">Kopiuj link</button>
+        </figure>
+      </div>
+    </section>
   </main>
 
   <footer class="stopka">

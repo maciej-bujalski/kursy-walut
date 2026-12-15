@@ -10,6 +10,7 @@ import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent,
 import { rysuj, type Linia, type Pasmo } from "./wykres";
 import { czytajKwote, czytajMarze, dodajSesje, przelicz, type Strona } from "./kalkulator";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
+import { INSTRUKCJE, kolejnosc, platforma } from "./instalacja";
 
 type Widok = "krotko" | "dlugo";
 const stan: { indeks?: Indeks; waluta?: Waluta; widok: Widok; strona: Strona } = {
@@ -322,7 +323,59 @@ async function wybierz(kod: string) {
   document.title = `${kod}: ${zl(stan.waluta.sygnal.kurs)} zł · Kursy walut`;
 }
 
+// Sekcja "Na innych urzadzeniach": instrukcja dla tego urzadzenia na gorze, przycisk tam, gdzie przegladarka
+// pozwala zainstalowac jednym kliknieciem (Chrome, Edge), i link do przeniesienia na telefon.
+type ZdarzenieInstalacji = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+
+function instalacja() {
+  const p = platforma(navigator.userAgent, navigator.maxTouchPoints ?? 0);
+  const zainstalowana = matchMedia("(display-mode: standalone)").matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  $("#instalacja-stan").textContent = zainstalowana
+    ? "Korzystasz z zainstalowanej aplikacji. Tak dodasz ją na pozostałych urządzeniach:"
+    : "Aplikację można dodać do ekranu początkowego lub Docka i otwierać jak zwykły program, bez sklepu z aplikacjami i za darmo.";
+  $("#do-instalacji").hidden = zainstalowana;
+  $("#do-instalacji").addEventListener("click", (e) => {
+    e.preventDefault(); // bez zmiany #waluty w adresie
+    $("#instalacja").scrollIntoView({ behavior: "smooth" });
+  });
+  $("#instrukcje").innerHTML = kolejnosc(p).map((k, i) => {
+    const { tytul, tekst } = INSTRUKCJE[k as keyof typeof INSTRUKCJE];
+    const tu = i === 0 && p !== "inne" && !zainstalowana;
+    return `<li class="${tu ? "tu" : ""}"><b>${tytul}${tu ? " (to urządzenie)" : ""}:</b> ${tekst}</li>`;
+  }).join("");
+
+  const przycisk = $<HTMLButtonElement>("#zainstaluj");
+  let zdarzenie: ZdarzenieInstalacji | null = null;
+  addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    zdarzenie = e as ZdarzenieInstalacji;
+    przycisk.hidden = false;
+  });
+  przycisk.addEventListener("click", async () => {
+    if (!zdarzenie) return;
+    await zdarzenie.prompt();
+    await zdarzenie.userChoice;
+    zdarzenie = null;
+    przycisk.hidden = true;
+  });
+  addEventListener("appinstalled", () => (przycisk.hidden = true));
+
+  const kopiuj = $<HTMLButtonElement>("#kopiuj-link");
+  kopiuj.addEventListener("click", async () => {
+    const adres = location.origin + location.pathname;
+    try {
+      await navigator.clipboard.writeText(adres);
+      kopiuj.textContent = "Skopiowano";
+    } catch {
+      kopiuj.textContent = adres;
+    }
+    setTimeout(() => (kopiuj.textContent = "Kopiuj link"), 2500);
+  });
+}
+
 async function start() {
+  instalacja();
   ustawMotyw((localStorage.getItem("motyw") as "ciemny" | "jasny") ?? "ciemny");
   $("#motyw").addEventListener("click", () =>
     ustawMotyw(document.documentElement.dataset.motyw === "ciemny" ? "jasny" : "ciemny"));

@@ -1,7 +1,7 @@
 // Service worker: najpierw siec (swieze dane), przy braku polaczenia ostatnia zapisana wersja.
 // Pliki z hashem w nazwie (assets/) nie zmieniaja sie, wiec dla nich najpierw pamiec podreczna.
-const PAMIEC = "kursy-v2";
-const START = ["./", "index.html", "manifest.webmanifest", "ikona.svg", "dane/index.json"];
+const PAMIEC = "kursy-v3";
+const START = ["./", "index.html", "manifest.webmanifest", "ikona.svg", "ikona-192.png", "qr.svg", "dane/index.json", "dane/EUR.json", "dane/USD.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(PAMIEC).then((c) => c.addAll(START)).then(() => self.skipWaiting()));

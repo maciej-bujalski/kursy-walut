@@ -207,8 +207,15 @@ npm run dev                        # podgląd na http://localhost:5173
 
 ## Instalacja jako aplikacja
 
+Adres: https://maciej-bujalski.github.io/kursy-walut/ (na komputerze w aplikacji jest kod QR, który otwiera ją na telefonie).
+
 - **iPhone, iPad:** Safari, Udostępnij, „Do ekranu początkowego”.
-- **Mac:** Safari, Plik, „Dodaj do Docka”.
+- **Mac:** Safari, Plik, „Dodaj do Docka”; w Chrome ikona instalacji w pasku adresu.
+- **Windows:** Edge lub Chrome, „Zainstaluj stronę jako aplikację” (w Chrome i Edge działa też przycisk w aplikacji).
+- **Android:** Chrome, menu, „Dodaj do ekranu głównego”.
+
+Aplikacja sama rozpoznaje urządzenie i pokazuje właściwą instrukcję na górze listy. Po pierwszym otwarciu działa bez internetu
+(service worker trzyma stronę i dane obu walut). Ustawienia są zapisywane osobno na każdym urządzeniu.
 
 ## Na telefonie
 
