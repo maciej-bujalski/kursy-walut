@@ -29,6 +29,7 @@
   </header>
 
   <nav id="waluty" class="waluty" aria-label="Waluta"></nav>
+  <div id="progi-alert" class="alert-progu" role="status" hidden></div>
 
   <main>
     <section class="panel" aria-labelledby="t-sygnal">
@@ -39,6 +40,16 @@
     <section class="panel" aria-labelledby="t-wskazanie">
       <h2 id="t-wskazanie">Porada na dziś</h2>
       <div id="wskazanie"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="t-progi">
+      <h2 id="t-progi">Mój próg kursu</h2>
+      <div class="kalkulator">
+        <label class="pole pole-male"><span>kupię, gdy spadnie do</span><input id="prog-kupno" type="text" inputmode="decimal" autocomplete="off" placeholder="brak" aria-label="Próg kupna w złotych"><span>zł</span></label>
+        <label class="pole pole-male"><span>sprzedam, gdy wzrośnie do</span><input id="prog-sprzedaz" type="text" inputmode="decimal" autocomplete="off" placeholder="brak" aria-label="Próg sprzedaży w złotych"><span>zł</span></label>
+      </div>
+      <ul id="progi-stan" class="powody"></ul>
+      <p class="male">Progi zapisują się na tym urządzeniu i są sprawdzane względem kursu średniego NBP przy każdym otwarciu aplikacji. Gdy kurs dojdzie do progu, na górze pojawi się komunikat.</p>
     </section>
 
     <section class="panel" aria-labelledby="t-kalkulator">

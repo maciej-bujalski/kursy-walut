@@ -8,7 +8,9 @@ import "./style.css";
 import type { Indeks, Waluta, WierszBacktestu } from "./typy";
 import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
 import { rysuj, type Linia, type Pasmo } from "./wykres";
-import { czytajKwote, czytajMarze, dodajSesje, przelicz, type Strona } from "./kalkulator";
+import { czytajKwote, czytajMarze, przelicz, type Strona } from "./kalkulator";
+import { dodajSesje, opisSwiezosci } from "./kalendarz";
+import { czytajProgi, sprawdzProgi, stanProgu, type Progi } from "./progi";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 import { INSTRUKCJE, kolejnosc, platforma } from "./instalacja";
 
@@ -183,7 +185,7 @@ function dziennikPorad() {
   $("#dziennik-wniosek").textContent = p.ocenione > 0
     ? `Trafne porady: ${p.trafne} z ${p.ocenione} (${procent((p.trafne / p.ocenione) * 100, 0)}). Czeka na rozliczenie: ${p.czeka}.`
     : pierwszy
-      ? `Dziennik prowadzony od ${data(pierwszy)}. Pierwsze rozliczenie po 21 sesjach, ok. ${data(dodajSesje(pierwszy, 21))} (święta mogą to przesunąć).`
+      ? `Dziennik prowadzony od ${data(pierwszy)}. Pierwsze rozliczenie po 21 sesjach, ok. ${data(dodajSesje(pierwszy, 21))}.`
       : "Dziennik jest jeszcze pusty.";
   const wynik = (t: boolean | null, kursPo: number | null, poziom: string) =>
     kursPo == null ? '<span class="przygaszony">czeka</span>' : poziom === "czesciami" ? '<span class="przygaszony">bez oceny</span>'
@@ -303,6 +305,47 @@ function analizy() {
     </div>`;
 }
 
+// Wlasne progi: zapis na urzadzeniu, komunikat na gorze, gdy kurs dojdzie do progu (dla wszystkich walut).
+let progi: Progi = czytajProgi(localStorage.getItem("progi"));
+
+function alertyProgow() {
+  if (!stan.indeks) return;
+  const t = sprawdzProgi(progi, stan.indeks.waluty);
+  $("#progi-alert").hidden = t.length === 0;
+  $("#progi-alert").innerHTML = t.map((x) => `<p><b>${x.kod} ${zl(x.kurs)} zł:</b> ${x.strona === "kupno"
+    ? `kurs jest na Twoim progu kupna (${zl(x.prog)} zł) lub niżej`
+    : `kurs jest na Twoim progu sprzedaży (${zl(x.prog)} zł) lub wyżej`}.</p>`).join("");
+}
+
+function mojProg() {
+  const w = stan.waluta!;
+  const p = progi[w.kod] ?? { kupno_ponizej: null, sprzedaz_powyzej: null };
+  $<HTMLInputElement>("#prog-kupno").value = p.kupno_ponizej ? zl(p.kupno_ponizej) : "";
+  $<HTMLInputElement>("#prog-sprzedaz").value = p.sprzedaz_powyzej ? zl(p.sprzedaz_powyzej) : "";
+  const linie: string[] = [];
+  const opis = (prog: number, strona: Strona) => {
+    const s = stanProgu(w.sygnal.kurs, prog, strona);
+    const co = strona === "kupno" ? "Kupno" : "Sprzedaż";
+    return s.spelniony
+      ? `${co}: kurs ${zl(w.sygnal.kurs)} zł jest już na progu ${zl(prog)} zł ${strona === "kupno" ? "lub niżej" : "lub wyżej"}.`
+      : `${co}: do progu ${zl(prog)} zł kurs musi ${strona === "kupno" ? "spaść" : "wzrosnąć"} o ${procent(Math.abs(s.brakuje), 2)}.`;
+  };
+  if (p.kupno_ponizej) linie.push(opis(p.kupno_ponizej, "kupno"));
+  if (p.sprzedaz_powyzej) linie.push(opis(p.sprzedaz_powyzej, "sprzedaz"));
+  $("#progi-stan").innerHTML = linie.length
+    ? linie.map((l) => `<li>${l}</li>`).join("")
+    : `<li>Brak progu dla ${w.kod}. Kurs teraz: ${zl(w.sygnal.kurs)} zł.</li>`;
+}
+
+function ustawProg(pole: "kupno_ponizej" | "sprzedaz_powyzej", tekst: string) {
+  const kod = stan.waluta!.kod;
+  const x = czytajKwote(tekst);
+  progi[kod] = { ...(progi[kod] ?? { kupno_ponizej: null, sprzedaz_powyzej: null }), [pole]: x > 0 ? x : null };
+  localStorage.setItem("progi", JSON.stringify(progi));
+  mojProg();
+  alertyProgow();
+}
+
 async function wybierz(kod: string) {
   try {
     stan.waluta = await pobierz<Waluta>(`${kod}.json`);
@@ -314,6 +357,7 @@ async function wybierz(kod: string) {
   listaWalut();
   sygnal();
   wskazanie();
+  mojProg();
   kalkulator();
   dziennikPorad();
   rysujWykresy();
@@ -401,6 +445,12 @@ async function start() {
       document.querySelectorAll("[data-widok]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
       rysujWykresy();
     }));
+  $<HTMLInputElement>("#prog-kupno").addEventListener("change", (e) => ustawProg("kupno_ponizej", (e.target as HTMLInputElement).value));
+  $<HTMLInputElement>("#prog-sprzedaz").addEventListener("change", (e) => ustawProg("sprzedaz_powyzej", (e.target as HTMLInputElement).value));
+  addEventListener("hashchange", () => { // link z #USD otwarty w juz dzialajacej aplikacji
+    const kod = location.hash.slice(1).toUpperCase();
+    if (kod !== stan.waluta?.kod && stan.indeks?.waluty.some((w) => w.kod === kod)) wybierz(kod);
+  });
   let czekaj = 0;
   new ResizeObserver(() => { clearTimeout(czekaj); czekaj = window.setTimeout(() => stan.waluta && rysujWykresy(), 120); })
     .observe($("#wykres"));
@@ -410,7 +460,12 @@ async function start() {
   offline();
   try {
     stan.indeks = await pobierz<Indeks>("index.json");
-    $("#aktualizacja").textContent = `Dane NBP z ${data(stan.indeks.aktualizacja)}`;
+    const pl = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Warsaw" })); // czas polski
+    const dzis = `${pl.getFullYear()}-${String(pl.getMonth() + 1).padStart(2, "0")}-${String(pl.getDate()).padStart(2, "0")}`;
+    const o = opisSwiezosci(stan.indeks.aktualizacja, dzis, pl.getHours());
+    $("#aktualizacja").textContent = o.tekst;
+    $("#aktualizacja").classList.toggle("ostrzezenie", o.ostrzezenie);
+    alertyProgow();
     const zAdresu = location.hash.slice(1).toUpperCase();
     await wybierz(stan.indeks.waluty.some((w) => w.kod === zAdresu) ? zAdresu : stan.indeks.waluty[0].kod);
   } catch {

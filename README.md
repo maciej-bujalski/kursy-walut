@@ -74,6 +74,14 @@ i wysyła wiadomość przez [ntfy](https://ntfy.sh), gdy porada się zmieniła a
 (np. `"kupno_ponizej": 4.40`). Wiadomość idzie raz na dzień danych. Temat ntfy jest w sekrecie repozytorium `NTFY_TEMAT`;
 bez sekretu krok niczego nie wysyła.
 
+Bez żadnej konfiguracji działają **progi w aplikacji** (sekcja „Mój próg kursu”): wpisujesz kurs, przy którym chcesz
+kupić albo sprzedać, a aplikacja przy otwarciu pokazuje, ile brakuje, i komunikat na górze, gdy kurs dojdzie do progu.
+Progi zapisują się w przeglądarce, osobno na każdym urządzeniu.
+
+Nagłówek mówi, kiedy będą następne kursy, i ostrzega, gdy w danych brakuje sesji (np. aplikacja otwarta offline).
+Kalendarz sesji NBP pomija weekendy i polskie święta, także ruchome (Wielkanoc liczona algorytmem Meeusa) i Wigilię
+od 2025 r. ([`kalendarz.ts`](web/src/kalendarz.ts)).
+
 ## Wskaźnik „kiedy wymieniać”
 
 Dla każdego okresu (30, 90, 365 dni) liczony jest percentyl: w ilu sesjach kurs był niższy niż dziś.

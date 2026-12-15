@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { czytajKwote, czytajMarze, dodajSesje, przelicz } from "./kalkulator";
+import { czytajKwote, czytajMarze, przelicz } from "./kalkulator";
 
 const rynek = {
   kupno: 4.0, sprzedaz: 4.1, // tabela C: bank kupuje po 4,0, sprzedaje po 4,1
@@ -53,12 +53,5 @@ describe("wlasna marza", () => {
     expect(czytajMarze("")).toBeNull();
     expect(czytajMarze("0,3")).toBe(0.3);
     expect(czytajMarze("-1")).toBeNull();
-  });
-});
-
-describe("dodajSesje", () => {
-  it("pomija weekendy", () => {
-    expect(dodajSesje("2026-12-11", 1)).toBe("2026-12-14"); // piatek -> poniedzialek
-    expect(dodajSesje("2026-12-11", 21)).toBe("2027-01-11");
   });
 });

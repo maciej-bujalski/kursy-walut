@@ -34,12 +34,3 @@ export function czytajMarze(tekst: string): number | null {
   return Number.isFinite(x) && x >= 0 ? x : null;
 }
 
-// data po n sesjach (dni robocze, bez swiat): do planu wymiany i terminu rozliczenia porady
-export function dodajSesje(iso: string, n: number): string {
-  const d = new Date(iso + "T12:00:00Z");
-  while (n > 0) {
-    d.setUTCDate(d.getUTCDate() + 1);
-    if (d.getUTCDay() % 6 !== 0) n--;
-  }
-  return d.toISOString().slice(0, 10);
-}

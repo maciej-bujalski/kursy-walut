@@ -148,6 +148,11 @@ tr.pokrycie th, tr.pokrycie td { border-bottom: 0; }
 .przycisk-glowny { background: var(--tekst); color: var(--tlo); border-color: var(--tekst); font-weight: 600; padding: 8px 16px; font-size: 14px; }
 .qr { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--przygaszony); }
 .qr img { width: 160px; height: 160px; border-radius: 8px; background: #fff; }
+.alert-progu { border: 1px solid var(--kupno); border-left-width: 4px; background: var(--panel); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; }
+.alert-progu p { margin: 0; }
+.alert-progu p + p { margin-top: 4px; }
+.alert-progu[hidden] { display: none; }
+#aktualizacja.ostrzezenie { color: var(--sprzedaz); }
 .stopka { text-align: center; color: var(--przygaszony); font-size: 12px; padding: 8px 0 16px; }
 
 @media (max-width: 600px) {
