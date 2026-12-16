@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { histogram, scenariusz, wodospad, zdanieRozkladu, ruchCzynnika, wniosekDecyzji } from "./wplyw";
+import { histogram, scenariusz, wodospad, zdanieRozkladu, ruchCzynnika, wniosekDecyzji, wniosekZmiennosci } from "./wplyw";
 import type { Wplyw } from "./typy";
 
 const rozklad: Wplyw["rozklad"] = {
@@ -82,5 +82,18 @@ describe("decyzje o stopach", () => {
     const fed = { ...g("Fed", "Fed", "obnizka", -0.028, 0.88, 1.979, 0.045, 11), po_bez_skrajnych: 0.9, p_bez_skrajnych: 0.161 };
     expect(wniosekDecyzji([fed], "USD")).toContain(
       "dolar był po miesiącu średnio o 1,98% droższy (p = 0,045), ale bez 2 najbardziej skrajnych decyzji zostaje +0,90% (p = 0,16), więc wynik ciągną pojedyncze wydarzenia.");
+  });
+});
+
+describe("zmienność", () => {
+  const k = (h: number, rezim: "spokojny" | "przecietny" | "nerwowy" | "razem", st: number, sk: number, mi: number) =>
+    ({ h, rezim, n: 100, pokrycie_stale: st, pokrycie_skalowane: sk, pokrycie_mieszane: mi, szerokosc_stala: 2, szerokosc_skalowana: 2, szerokosc_mieszana: 2 });
+  const z = { teraz: 4.69, percentyl: 47.7, rezim: "przecietny" as const, mediana: 4.65, seria: { daty: [], wartosci: [] },
+    kalibracja: [k(5, "spokojny", 0.881, 0.802, 0.841), k(5, "przecietny", 0.827, 0.85, 0.795), k(5, "nerwowy", 0.737, 0.884, 0.8), k(5, "razem", 0.82, 0.84, 0.81)] };
+  it("opisuje nerwowość rynku i kalibrację na tydzień", () => {
+    expect(wniosekZmiennosci(z, "EUR")).toBe(
+      "Rynek jest teraz przeciętnie nerwowy: zmienność euro to 4,7% w skali roku (zwykle 4,7%), więcej niż w 48% sesji od 2012 roku. " +
+      "Stały przedział na tydzień trafiał w nerwowych okresach w 74% przypadków zamiast 80%, a w spokojnych w 88%. " +
+      "Przedział mieszany trafiał w 80–84% przypadków niezależnie od warunków.");
   });
 });

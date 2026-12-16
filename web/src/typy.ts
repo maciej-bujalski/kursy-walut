@@ -60,6 +60,16 @@ export interface GrupaDecyzji {
 }
 export interface Decyzje { przed: number; po: number; grupy: GrupaDecyzji[] }
 
+export interface KalibracjaRezimu {
+  h: number; rezim: "spokojny" | "przecietny" | "nerwowy" | "razem"; n: number;
+  pokrycie_stale: number; pokrycie_skalowane: number; pokrycie_mieszane: number;
+  szerokosc_stala: number; szerokosc_skalowana: number; szerokosc_mieszana: number;
+}
+export interface Zmiennosc {
+  teraz: number; percentyl: number; rezim: "spokojny" | "przecietny" | "nerwowy"; mediana: number;
+  seria: { daty: string[]; wartosci: number[] }; kalibracja: KalibracjaRezimu[];
+}
+
 export interface Waluta {
   kod: string;
   nazwa: string;
@@ -87,5 +97,6 @@ export interface Waluta {
   monitoring: Monitoring;
   wplyw: Wplyw | null;
   decyzje: Decyzje | null;
+  zmiennosc: Zmiennosc;
   dziennik: { wpisy: WpisDziennika[]; podsumowanie: { ocenione: number; trafne: number; czeka: number } };
 }

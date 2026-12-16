@@ -49,6 +49,7 @@
       <a href="#prognoza">Kurs i prognoza</a>
       <a href="#wplyw">Co rusza kursem</a>
       <a href="#decyzje">Decyzje o stopach</a>
+      <a href="#zmiennosc">Zmienność rynku</a>
       <a href="#koszt">Ile to kosztuje</a>
       <a href="#prog">Mój próg kursu</a>
       <a href="#dziennik-sekcja">Dziennik porad</a>
@@ -118,6 +119,24 @@
       <p class="male">Średnia zmiana kursu od 10 sesji przed do 20 sesji po pierwszym fixingu NBP, który mógł uwzględnić decyzję
         (punkt odniesienia: dzień przed nim). Decyzje od 2012 roku. RPP i Fed ogłaszają decyzje po fixingu, EBC w czwartek po południu.
         Decyzje w seriach mają nakładające się okna, więc przedziały są raczej za wąskie niż za szerokie.</p>
+    </section>
+
+    <section class="sekcja" id="zmiennosc" aria-labelledby="t-zmiennosc">
+      <h2 id="t-zmiennosc">Zmienność rynku</h2>
+      <p id="zmiennosc-wniosek" class="wniosek-duzy"></p>
+      <h3 class="podtytul">Zmienność kursu w skali roku, ostatnie 5 lat</h3>
+      <div id="wykres-zmiennosci" class="wykres"></div>
+      <h3 class="podtytul">Czy przedział 80% trafia w 80% przypadków, gdy rynek jest spokojny i nerwowy</h3>
+      <p class="legenda"><span><i class="l-staly"></i>stały (obecny w prognozach)</span><span><i class="l-skalowany"></i>skalowany bieżącą zmiennością</span>
+        <span><i class="l-mieszany"></i>mieszany: połowa bieżącej, połowa średniej</span></p>
+      <div class="dwie-kolumny">
+        <figure class="wykres-blok"><figcaption>Prognoza na tydzień</figcaption><div id="kalibracja-5" class="wykres-svg"></div></figure>
+        <figure class="wykres-blok"><figcaption>Prognoza na miesiąc</figcaption><div id="kalibracja-21" class="wykres-svg"></div></figure>
+      </div>
+      <p class="male">Zmienność liczona metodą EWMA (RiskMetrics): nowsze dni ważą więcej. Okres spokojny, przeciętny albo nerwowy
+        to tercyl dzisiejszej zmienności na tle całej historii do danego dnia. Sprawdzenie na prognozach z backtestu od 2020 roku (co 5 sesji).
+        Wagę przedziału mieszanego wybrałem po obejrzeniu tych wyników, więc to dopasowanie, a nie niezależny test.
+        Dlatego prognozy w aplikacji nadal używają przedziału stałego.</p>
     </section>
 
     <section class="sekcja narzedzie" id="koszt" aria-labelledby="t-koszt">

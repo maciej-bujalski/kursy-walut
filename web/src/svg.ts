@@ -1,7 +1,7 @@
 // Wykresy SVG skladane jako tekst: rozklad kursu z roku (hero), wodospad zmiany i wplyw czynnikow.
 import { histogram, type Krok } from "./wplyw";
 import { liczba, procent } from "./teksty";
-import type { GrupaDecyzji, WspolczynnikWplywu } from "./typy";
+import type { GrupaDecyzji, KalibracjaRezimu, WspolczynnikWplywu } from "./typy";
 
 const zl = (v: number) => liczba(v, 4);
 const pp = (v: number) => procent(v, 2, true);
@@ -100,4 +100,38 @@ export function svgDecyzji(grupy: GrupaDecyzji[], przed: number, po: number, yMi
   const osX = [-przed, 0, po / 2, po].map((d) => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle" class="os-tekst">${d === 0 ? "decyzja" : d > 0 ? `+${d}` : d}</text>`).join("");
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurs przed i po decyzjach ${grupy[0]?.opis ?? ""}">
     ${siatka}<line x1="${x(0)}" x2="${x(0)}" y1="${gora}" y2="${H - dol}" class="znacznik-decyzji"/>${serie}${osX}</svg>`;
+}
+
+// Kalibracja przedzialu 80% w spokojnych, przecietnych i nerwowych okresach: trzy metody na jednej osi.
+// Metody roznia sie kolorem i ksztaltem znacznika (czytelne takze bez rozrozniania kolorow).
+export const METODY = [
+  { klucz: "pokrycie_stale", nazwa: "stały (obecny)", klasa: "m-staly" },
+  { klucz: "pokrycie_skalowane", nazwa: "skalowany zmiennością", klasa: "m-skalowany" },
+  { klucz: "pokrycie_mieszane", nazwa: "mieszany", klasa: "m-mieszany" },
+] as const;
+
+const NAZWY_REZIMOW: Record<string, string> = { spokojny: "Spokojnie", przecietny: "Przeciętnie", nerwowy: "Nerwowo", razem: "Razem" };
+
+function znacznik(klasa: string, cx: number, cy: number, tytul: string): string {
+  if (klasa === "m-skalowany") return `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10" class="${klasa}"><title>${tytul}</title></rect>`;
+  if (klasa === "m-mieszany") return `<path d="M${cx},${cy - 7}L${cx + 7},${cy}L${cx},${cy + 7}L${cx - 7},${cy}Z" class="${klasa}"><title>${tytul}</title></path>`;
+  return `<circle cx="${cx}" cy="${cy}" r="6" class="${klasa}"><title>${tytul}</title></circle>`;
+}
+
+export function svgKalibracji(wiersze: KalibracjaRezimu[], szerokosc = 420): string {
+  const W = Math.max(280, Math.round(szerokosc)), lewo = 92, prawo = 14, wiersz = 34, gora = 22;
+  const H = gora + wiersze.length * wiersz + 6;
+  const x = (p: number) => lewo + ((p - 50) / 50) * (W - lewo - prawo);
+  const osie = [50, 60, 70, 80, 90, 100].map((p) => `<line x1="${x(p)}" x2="${x(p)}" y1="${gora - 4}" y2="${H}" class="${p === 80 ? "cel-80" : "siatka"}"/>
+    <text x="${x(p)}" y="${gora - 10}" text-anchor="middle" class="os-tekst">${p}%</text>`).join("");
+  const rzedy = wiersze.map((r, i) => {
+    const y = gora + i * wiersz + wiersz / 2;
+    const tlo = r.rezim === "razem" ? `<line x1="0" x2="${W}" y1="${y - wiersz / 2}" y2="${y - wiersz / 2}" class="os-linia"/>` : "";
+    return `${tlo}<text x="0" y="${y + 4}" class="${r.rezim === "razem" ? "etykieta-mocna" : "etykieta-wiersza"}">${NAZWY_REZIMOW[r.rezim]}</text>` +
+      METODY.map((m) => {
+        const p = Math.max(50, Math.min(100, r[m.klucz] * 100));
+        return znacznik(m.klasa, x(p), y, `${NAZWY_REZIMOW[r.rezim]}, przedział ${m.nazwa}: ${liczba(r[m.klucz] * 100, 0)}% trafień (${r.n} prognoz)`);
+      }).join("");
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Jak często kurs mieścił się w przedziale 80% przy różnej zmienności">${osie}${rzedy}</svg>`;
 }

@@ -151,6 +151,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .l-podwyzka { background: var(--seria); height: 2px !important; vertical-align: 3px !important; }
 .l-obnizka { background: var(--sprzedaz); height: 2px !important; vertical-align: 3px !important; }
 
+/* Zmiennosc i kalibracja */
+.cel-80 { stroke: var(--tekst); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.m-staly { fill: var(--sprzedaz); stroke: var(--tlo); stroke-width: 1.5; }
+.m-skalowany { fill: var(--przygaszony); stroke: var(--tlo); stroke-width: 1.5; }
+.m-mieszany { fill: var(--seria); stroke: var(--tlo); stroke-width: 1.5; }
+.l-staly { background: var(--sprzedaz); width: 10px !important; border-radius: 50% !important; }
+.l-skalowany { background: var(--przygaszony); width: 10px !important; border-radius: 1px !important; }
+.l-mieszany { background: var(--seria); width: 10px !important; transform: rotate(45deg) scale(0.85); }
+
 /* Scenariusz */
 .suwaki { display: grid; gap: 10px; margin: 8px 0 14px; }
 .suwak { display: grid; grid-template-columns: 220px 1fr 110px; gap: 14px; align-items: center; font-size: 14px; }

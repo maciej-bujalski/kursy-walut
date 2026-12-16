@@ -1,5 +1,5 @@
 // Sekcja "Co rusza kursem": czyste funkcje (liczby i zdania) oraz wykresy SVG skladane jako tekst.
-import type { GrupaDecyzji, Wplyw } from "./typy";
+import type { GrupaDecyzji, Wplyw, Zmiennosc } from "./typy";
 import { data, liczba, procent } from "./teksty";
 
 const MINUS = "−";
@@ -83,4 +83,25 @@ export function wniosekDecyzji(grupy: GrupaDecyzji[], kod: string): string {
           "więc wynik ciągną pojedyncze wydarzenia" : "")).join("; ") + ".";
   }
   return z;
+}
+
+const REZIM_OPIS = { spokojny: "spokojny", przecietny: "przeciętnie nerwowy", nerwowy: "nerwowy" } as const;
+
+export function wniosekZmiennosci(z: Zmiennosc, kod: string): string {
+  const kogo = NAZWY[kod]?.nazwa === "dolar" ? "dolara" : (NAZWY[kod]?.nazwa ?? kod);
+  let t = `Rynek jest teraz ${REZIM_OPIS[z.rezim]}: zmienność ${kogo} to ${procent(z.teraz, 1)} w skali roku ` +
+    `(zwykle ${procent(z.mediana, 1)}), więcej niż w ${procent(z.percentyl, 0)} sesji od 2012 roku.`;
+  const tydz = z.kalibracja.filter((r) => r.h === 5);
+  const r = (n: string) => tydz.find((x) => x.rezim === n);
+  const nerw = r("nerwowy"), spok = r("spokojny");
+  if (nerw && spok) {
+    t += ` Stały przedział na tydzień trafiał w nerwowych okresach w ${procent(nerw.pokrycie_stale * 100, 0)} przypadków zamiast 80%,` +
+      ` a w spokojnych w ${procent(spok.pokrycie_stale * 100, 0)}.`;
+    const m = tydz.filter((x) => x.rezim !== "razem").map((x) => x.pokrycie_mieszane * 100);
+    const [mn, mx] = [Math.min(...m), Math.max(...m)];
+    t += mx - mn <= 6
+      ? ` Przedział mieszany trafiał w ${liczba(mn, 0)}–${liczba(mx, 0)}% przypadków niezależnie od warunków.`
+      : ` Przedział mieszany trafiał w ${liczba(mn, 0)}–${liczba(mx, 0)}% przypadków, zależnie od warunków.`;
+  }
+  return t;
 }

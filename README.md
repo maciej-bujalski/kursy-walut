@@ -19,7 +19,7 @@ Nie ma serwera: dane i prognozy liczy co dzień GitHub Actions, a strona leży n
 | Obszar | Co pokazuje projekt |
 |---|---|
 | Inżynieria danych | przyrostowe pobieranie tabel A i C z API NBP (kawałki po 93 dni, ponawianie przy błędach), historia od 2012 r. w CSV, kontrola jakości (duplikaty, luki, skoki kursu, kupno < sprzedaż), harmonogram w GitHub Actions, wdrożenie na Pages |
-| Analiza danych | położenie kursu (percentyle, rozkład z roku), odchylenie od średnich, marża kantoru NBP, efekt dnia tygodnia, ocena „czy czekanie na niski kurs pomagało”, **wpływ czynników rynkowych** (regresja z błędami Neweya-Westa, rozkład zmiany kursu, korelacje kroczące, scenariusze), **reakcja na decyzje RPP, EBC i Fed** (badanie zdarzeń z testem odporności) |
+| Analiza danych | położenie kursu (percentyle, rozkład z roku), odchylenie od średnich, marża kantoru NBP, efekt dnia tygodnia, ocena „czy czekanie na niski kurs pomagało”, **wpływ czynników rynkowych** (regresja z błędami Neweya-Westa, rozkład zmiany kursu, korelacje kroczące, scenariusze), **reakcja na decyzje RPP, EBC i Fed** (badanie zdarzeń z testem odporności), **zmienność EWMA i kalibracja przedziałów wg warunków na rynku** |
 | Modelowanie | 8 modeli prognoz (w tym 2 na 15 czynnikach rynkowych), backtest z przesuwanym punktem startu, test Diebolda-Mariano z poprawką Neweya-Westa, kalibracja przedziałów niepewności |
 | Monitoring modelu | dziennik porad: każda porada zapisana z kursem i rozliczona po miesiącu na prawdziwych danych, nie tylko w backteście; powiadomienia na telefon (ntfy) o zmianie porady i przekroczeniu progu |
 | Aplikacja | statyczna PWA (Vite + TypeScript), wykresy SVG bez bibliotek, ciemny i jasny motyw, układ na telefon, tablet i komputer, tryb offline |
@@ -93,6 +93,37 @@ obniżki z marca 2020 r. (+7,2% i +6,4%). Bez nich zostaje +0,90% (p = 0,16). Ap
 dla każdego istotnego wyniku.
 
 ![Kurs przed i po decyzjach RPP, EBC i Fed](docs/decyzje.jpg)
+
+## Zmienność rynku i kalibracja przedziałów
+
+[`kursy.zmiennosc`](src/kursy/zmiennosc.py) liczy zmienność kursu metodą EWMA (RiskMetrics, λ = 0,94)
+i sprawdza na backteście od 2020 r., czy przedział 80% trafia w 80% przypadków także wtedy, gdy rynek jest spokojny
+albo nerwowy. Okres spokojny, przeciętny albo nerwowy to tercyl dzisiejszej zmienności na tle historii do danego dnia.
+Porównuję trzy przedziały dla prognozy naiwnej:
+
+- **stały**: rozrzut zmian z całej historii, obecny w prognozach;
+- **skalowany**: filtrowana symulacja historyczna, czyli zmiany z historii podzielone przez zmienność z ich dnia startu
+  i pomnożone przez dzisiejszą;
+- **mieszany**: to samo, ale skala to połowa bieżącej i połowa średniej zmienności. Zmienność wraca do średniej.
+
+Jak często kurs mieścił się w przedziale 80% (prognoza na tydzień):
+
+| Waluta | Warunki | Stały | Skalowany | Mieszany |
+|---|---|---|---|---|
+| EUR | spokojnie | 88% | 80% | 84% |
+| EUR | przeciętnie | 83% | 85% | 80% |
+| EUR | nerwowo | 74% | 88% | 80% |
+| USD | spokojnie | 87% | 76% | 82% |
+| USD | przeciętnie | 81% | 82% | 80% |
+| USD | nerwowo | 73% | 91% | 80% |
+
+Stały przedział jest za szeroki, gdy jest spokojnie, a za wąski, gdy jest nerwowo. Skalowany przesadza w drugą stronę.
+Mieszany trafia w 80–84% w każdych warunkach i jest średnio węższy (EUR: 1,75% wobec 1,85% kursu).
+Na miesiąc żadna metoda nie wygrywa wyraźnie: mieszany ma mniejsze różnice między okresami, ale w sumie trafia
+rzadziej (EUR 77%, USD 74%). Wagę 0,5 wybrałem po obejrzeniu tych wyników, więc to dopasowanie, a nie niezależny test.
+Prognozy zostają więc na przedziale stałym, a mieszany jest kandydatem do sprawdzenia w monitoringu na żywo.
+
+![Zmienność rynku i kalibracja przedziałów](docs/zmiennosc.jpg)
 
 ## Ile to kosztuje
 

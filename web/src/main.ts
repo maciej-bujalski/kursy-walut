@@ -12,8 +12,8 @@ import { dodajSesje, opisSwiezosci } from "./kalendarz";
 import { czytajProgi, sprawdzProgi, stanProgu, type Progi } from "./progi";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 import { INSTRUKCJE, kolejnosc, platforma } from "./instalacja";
-import { ruchCzynnika, scenariusz, wniosekDecyzji, wodospad, zdanieRozkladu } from "./wplyw";
-import { svgDecyzji, svgEfekty, svgRozkladu, svgWodospad } from "./svg";
+import { ruchCzynnika, scenariusz, wniosekDecyzji, wniosekZmiennosci, wodospad, zdanieRozkladu } from "./wplyw";
+import { svgDecyzji, svgEfekty, svgKalibracji, svgRozkladu, svgWodospad } from "./svg";
 
 type Widok = "krotko" | "dlugo";
 const stan: { indeks?: Indeks; waluta?: Waluta; widok: Widok; strona: Strona } = {
@@ -484,6 +484,27 @@ function rysujDecyzje() {
   }).join("");
 }
 
+// Sekcja "Zmiennosc rynku": wykres zmiennosci z 5 lat i kalibracja przedzialow wg warunkow na rynku.
+function zmiennoscRynku() {
+  const w = stan.waluta!;
+  $("#zmiennosc-wniosek").textContent = wniosekZmiennosci(w.zmiennosc, w.kod);
+  rysujZmiennosc();
+}
+
+function rysujZmiennosc() {
+  const z = stan.waluta?.zmiennosc;
+  if (!z) return;
+  rysuj($("#wykres-zmiennosci"), {
+    linie: [{ nazwa: "Zmienność", kolor: "var(--seria)", x: z.seria.daty.map(czas), y: z.seria.wartosci }],
+    formatY: (v, miejsca) => `${liczba(v, Math.max(0, miejsca))}%`, wysokosc: 200,
+    opis: "Zmienność kursu w skali roku z ostatnich 5 lat",
+  });
+  for (const h of [5, 21]) {
+    const el = $(`#kalibracja-${h}`);
+    el.innerHTML = svgKalibracji(z.kalibracja.filter((r) => r.h === h), el.clientWidth || 420);
+  }
+}
+
 async function wybierz(kod: string) {
   try {
     stan.waluta = await pobierz<Waluta>(`${kod}.json`);
@@ -503,6 +524,7 @@ async function wybierz(kod: string) {
   rysujWykresy();
   coRuszaKursem();
   decyzjeStop();
+  zmiennoscRynku();
   prognozy();
   backtest();
   analizy();
@@ -628,6 +650,7 @@ async function start() {
       rysujWplyw();
       rysujKorelacje();
       rysujDecyzje();
+      rysujZmiennosc();
       $("#rozklad-roku").innerHTML = svgRozkladu(stan.waluta.historia.kurs.slice(-252), stan.waluta.sygnal.kurs, $("#rozklad-roku").clientWidth);
     }, 120);
   }).observe($("#wykres"));
