@@ -4,8 +4,13 @@ name: aktualizacja
 
 on:
   schedule:
+    # GitHub potrafi opoznic albo pominac zaplanowany przebieg o wiele godzin, wiec terminow jest kilka.
+    # Przebieg z tego samego dnia tylko nadpisuje dane, wiec nadmiarowe uruchomienia niczego nie psuja.
     - cron: "37 11 * * 1-5"   # 12:37 zima / 13:37 lato czasu polskiego
+    - cron: "7 13 * * 1-5"
     - cron: "37 15 * * 1-5"
+    - cron: "7 18 * * 1-5"
+    - cron: "17 21 * * 1-5"
   push:
     branches: [main]
     paths: ["src/**", "web/**", "pyproject.toml", "uv.lock", ".github/workflows/aktualizacja.yml"]

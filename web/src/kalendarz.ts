@@ -50,8 +50,8 @@ export function dodajSesje(s: string, n: number): string {
   return d;
 }
 
-// Kursy z danego dnia sa w aplikacji po popoludniowej aktualizacji (najpozniej ok. 17:00 czasu polskiego).
-export const GODZINA_AKTUALIZACJI = 17;
+// Kursy z danego dnia sa w aplikacji po popoludniowej aktualizacji (zwykle po poludniu; przy opoznieniach GitHuba nawet wieczorem).
+export const GODZINA_AKTUALIZACJI = 20;
 
 // spoznienie: ile sesji NBP powinno juz byc w danych, a ich nie ma. nastepna: data kolejnych kursow.
 export function swiezosc(aktualizacja: string, dzis: string, godzina: number): { spoznienie: number; nastepna: string } {

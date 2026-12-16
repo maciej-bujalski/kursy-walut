@@ -29,7 +29,8 @@ describe("świeżość danych", () => {
     expect(swiezosc("2026-12-11", "2026-12-14", 10)).toEqual({ spoznienie: 0, nastepna: "2026-12-14" });
   });
   it("wieczorem brak dzisiejszych kursów to opóźnienie", () => {
-    expect(swiezosc("2026-12-11", "2026-12-14", 18).spoznienie).toBe(1);
+    expect(swiezosc("2026-12-11", "2026-12-14", 18).spoznienie).toBe(0);
+    expect(swiezosc("2026-12-11", "2026-12-14", 21).spoznienie).toBe(1);
     expect(swiezosc("2026-12-10", "2026-12-15", 10).spoznienie).toBe(2);
   });
   it("święta nie liczą się jako opóźnienie", () => {
