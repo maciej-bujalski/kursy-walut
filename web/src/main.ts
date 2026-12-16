@@ -1,8 +1,7 @@
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource-variable/bricolage-grotesque/standard.css";
 import "./style.css";
 
 import type { Indeks, Waluta, WierszBacktestu } from "./typy";
@@ -13,6 +12,8 @@ import { dodajSesje, opisSwiezosci } from "./kalendarz";
 import { czytajProgi, sprawdzProgi, stanProgu, type Progi } from "./progi";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 import { INSTRUKCJE, kolejnosc, platforma } from "./instalacja";
+import { ruchCzynnika, scenariusz, wodospad, zdanieRozkladu } from "./wplyw";
+import { svgEfekty, svgRozkladu, svgWodospad } from "./svg";
 
 type Widok = "krotko" | "dlugo";
 const stan: { indeks?: Indeks; waluta?: Waluta; widok: Widok; strona: Strona } = {
@@ -55,32 +56,48 @@ function okno(dni: "30" | "90" | "365", opis: string) {
     <td class="zakres">${zl(o.min)} – ${zl(o.max)}</td></tr>`;
 }
 
+const NAZWA_KROTKA: Record<string, string> = { EUR: "euro", USD: "dolara" };
+
+function hero() {
+  const w = stan.waluta!;
+  const s = w.sygnal;
+  const zmiana = stan.indeks!.waluty.find((x) => x.kod === w.kod)?.zmiana ?? 0;
+  $("#t-hero").textContent = `1 ${w.kod === "EUR" ? "euro" : w.nazwa} kosztuje`;
+  $("#hero-liczba").innerHTML = `${zl(s.kurs)}<span> zł</span>`;
+  $("#hero-meta").textContent = `Kurs średni NBP z ${data(s.data)}, ${procent(zmiana, 2, true)} od poprzedniej sesji.`;
+  const pct = s.okna["365"].percentyl;
+  $("#hero-werdykt").textContent = pct >= 50
+    ? `Drożej niż w ${procent(pct, 0)} sesji z ostatniego roku`
+    : `Taniej niż w ${procent(100 - pct, 0)} sesji z ostatniego roku`;
+  const rok = w.historia.kurs.slice(-252);
+  $("#rozklad-roku").innerHTML = svgRozkladu(rok, s.kurs, $("#rozklad-roku").clientWidth || 640);
+  $("#rozklad-podpis").textContent = `Ile sesji z ostatniego roku (${rok.length}) miało kurs w danym przedziale. Kreska: dzisiejszy kurs.`;
+  const kogo = NAZWA_KROTKA[w.kod] ?? w.kod;
+  $("#porady").innerHTML = w.porady.map((p) => `
+    <div class="werdykt ${p.strona} ${p.poziom}">
+      <p class="werdykt-kto">${p.strona === "kupno" ? `Kupujesz ${kogo}` : `Sprzedajesz ${kogo}`}</p>
+      <p class="werdykt-haslo">${p.haslo}</p>
+      <ul class="powody">${p.powody.map((z) => `<li>${z}</li>`).join("")}</ul>
+    </div>`).join("");
+}
+
 function sygnal() {
   const w = stan.waluta!;
   const s = w.sygnal;
   const p21 = w.prognozy.find((p) => p.h === 21)!;
   $("#sygnal").innerHTML = `
-    <div class="naglowek-sygnalu">
-      <div>
-        <p class="etykieta-male">1 ${w.kod} (${w.nazwa}), kurs średni NBP z ${data(s.data)}</p>
-        <p class="kurs-duzy">${zl(s.kurs)} <span>zł</span></p>
-      </div>
-      <div class="ocena">
-        <p class="etykieta-male">Na tle ostatnich miesięcy kurs jest</p>
-        <p class="ocena-slowo">${opisOceny(s.ocena)}</p>
-      </div>
-    </div>
+    <h3 class="podtytul">Gdzie jest kurs na tle ostatnich miesięcy</h3>
     <div class="skala" role="img" aria-label="Położenie kursu: ${liczba(s.pozycja, 0)} na 100">
       <div class="tor">${[20, 40, 60, 80].map((p) => `<i style="left:${p}%"></i>`).join("")}
         <b style="left:${s.pozycja}%"></b></div>
-      <div class="podpisy"><span>najniżej</span><span>przeciętnie</span><span>najwyżej</span></div>
+      <div class="podpisy"><span>najniżej</span><span>${opisOceny(s.ocena)}: ${liczba(s.pozycja, 0)}/100</span><span>najwyżej</span></div>
     </div>
     <ul class="zdania">
       <li>${zdanieKupujacy(s.ocena, w.kod)}</li>
       <li>${zdanieSprzedajacy(s.ocena, w.kod)}</li>
       <li>Szansa, że za miesiąc kurs będzie niższy niż dziś: ${szansa(p21.p_spadku)}.</li>
     </ul>
-    <details class="dlaczego"><summary>Dlaczego tak?</summary>
+    <details class="dlaczego"><summary>Jak liczone jest położenie</summary>
       <p>Położenie ${liczba(s.pozycja, 0)}/100 to średnia ważona percentyli z trzech okresów (90 dni liczy się podwójnie).
       Percentyl mówi, w ilu sesjach z okresu kurs był niższy niż dziś.</p>
       <div class="przewijana"><table>
@@ -102,11 +119,6 @@ function wskazanie() {
   const czynniki = ws.czynniki.slice(0, 6);
   const maks = Math.max(...czynniki.map((c) => Math.abs(c.wklad)), 0.01);
   $("#wskazanie").innerHTML = `
-    <div class="decyzje">${w.porady.map((p) => `
-      <div class="decyzja ${p.poziom}"><p class="etykieta-male">${p.strona === "kupno" ? "Kupujesz" : "Sprzedajesz"} ${w.kod}</p>
-        <p class="slowo">${p.haslo}</p>
-        <ul class="powody">${p.powody.map((z) => `<li>${z}</li>`).join("")}</ul></div>`).join("")}
-    </div>
     <h3 class="podtytul">Co mówi rynek</h3>
     <ul class="powody">${w.rynek.map((z) => `<li>${z}</li>`).join("")}</ul>
     <p class="male">Model za miesiąc: ok. ${zl(p21.srodek)} zł (${procent(ws.zmiana, 2, true)}).
@@ -369,6 +381,75 @@ function ustawProg(pole: "kupno_ponizej" | "sprzedaz_powyzej", tekst: string) {
   alertyProgow();
 }
 
+// Sekcja "Co rusza kursem": rozklad ostatnich tygodni, sila wplywu, stabilnosc zwiazku i scenariusz.
+let wybranyCzynnik = "";
+
+function coRuszaKursem() {
+  const w = stan.waluta!;
+  const wp = w.wplyw;
+  const sekcja = $("#wplyw");
+  sekcja.hidden = !wp;
+  if (!wp) return;
+  const r = wp.regresja;
+  $("#wplyw-wniosek").textContent = zdanieRozkladu(wp.rozklad, w.kod);
+  rysujWplyw();
+  $("#wplyw-model").textContent = `Regresja ${r.n} tygodniowych zmian kursu (od ${data(r.od)}). Czynniki tłumaczą ` +
+    `${procent(r.r2 * 100, 0)} tygodniowych wahań kursu ${w.kod}. Pełna kropka: wpływ istotny statystycznie (p < 0,05); ` +
+    `kreska: przedział 90%. Kurs w górę oznacza słabszego złotego.`;
+  if (!wp.korelacje.some((k) => k.czynnik === wybranyCzynnik)) wybranyCzynnik = r.wspolczynniki[0]?.czynnik ?? wp.korelacje[0].czynnik;
+  $("#wybor-czynnika").innerHTML = wp.korelacje.map((k) =>
+    `<button type="button" data-czynnik="${k.czynnik}" aria-pressed="${k.czynnik === wybranyCzynnik}">${k.opis}</button>`).join("");
+  rysujKorelacje();
+  suwakiScenariusza();
+}
+
+// Wykresy SVG dostaja prawdziwa szerokosc kontenera, zeby napisy mialy staly rozmiar takze na telefonie.
+function rysujWplyw() {
+  const wp = stan.waluta?.wplyw;
+  if (!wp) return;
+  $("#wodospad").innerHTML = svgWodospad(wodospad(wp.rozklad), $("#wodospad").clientWidth || 560);
+  $("#efekty").innerHTML = svgEfekty(wp.regresja.wspolczynniki, $("#efekty").clientWidth || 560);
+}
+
+function rysujKorelacje() {
+  const k = stan.waluta?.wplyw?.korelacje.find((x) => x.czynnik === wybranyCzynnik);
+  if (!k) return;
+  rysuj($("#wykres-korelacji"), {
+    linie: [{ nazwa: "Korelacja", kolor: "var(--seria)", x: k.kroczaca.daty.map(czas), y: k.kroczaca.wartosci }],
+    formatY: (v, miejsca) => liczba(v, Math.max(1, miejsca)), wysokosc: 200,
+    opis: `Korelacja tygodniowych zmian kursu z czynnikiem ${k.opis} w półrocznym oknie`,
+  });
+  $("#korelacja-opis").textContent = `Korelacja tygodniowych zmian kursu z czynnikiem „${k.opis}” w oknie pół roku. ` +
+    `Ostatni rok: ${liczba(k.rok, 2)}, ostatnie 5 lat: ${liczba(k.piec_lat, 2)}. Zero to brak związku, ±1 to ruch w pełni wspólny.`;
+}
+
+function suwakiScenariusza() {
+  const r = stan.waluta!.wplyw!.regresja;
+  $("#scenariusz-suwaki").innerHTML = r.wspolczynniki.map((w) => {
+    const krok = w.sd / 10;
+    return `<label class="suwak"><span class="suwak-nazwa">${w.opis}</span>
+      <input type="range" data-czynnik="${w.czynnik}" min="${(-3 * w.sd).toFixed(4)}" max="${(3 * w.sd).toFixed(4)}" step="${krok.toFixed(5)}" value="0">
+      <output data-wartosc="${w.czynnik}">0</output></label>`;
+  }).join("") + `<button type="button" id="scenariusz-zeruj" class="przycisk">Wyzeruj</button>`;
+  liczScenariusz();
+}
+
+function liczScenariusz() {
+  const w = stan.waluta!;
+  const r = w.wplyw!.regresja;
+  const ruchy: Record<string, number> = {};
+  document.querySelectorAll<HTMLInputElement>("#scenariusz-suwaki input").forEach((i) => {
+    ruchy[i.dataset.czynnik!] = Number(i.value);
+    const c = r.wspolczynniki.find((x) => x.czynnik === i.dataset.czynnik)!;
+    $(`[data-wartosc="${i.dataset.czynnik}"]`).textContent = Math.abs(Number(i.value)) < 1e-9 ? "bez zmian" : ruchCzynnika(Number(i.value), c.jednostka);
+  });
+  const sc = scenariusz(r.wspolczynniki, ruchy, r.reszta_sd);
+  const kurs = w.sygnal.kurs;
+  const nazwa = NAZWA_KROTKA[w.kod] ?? w.kod;
+  $("#scenariusz-wynik").innerHTML = `Kurs ${nazwa} po tygodniu: <b>${procent(sc.srodek, 2, true)}</b>, czyli ok. <b>${zl(kurs * Math.exp(sc.srodek / 100))} zł</b>
+    <span class="przygaszony">(80% szans: ${zl(kurs * Math.exp(sc.d80 / 100))}–${zl(kurs * Math.exp(sc.g80 / 100))} zł)</span>`;
+}
+
 async function wybierz(kod: string) {
   try {
     stan.waluta = await pobierz<Waluta>(`${kod}.json`);
@@ -378,6 +459,7 @@ async function wybierz(kod: string) {
   }
   history.replaceState(null, "", `#${kod}`);
   listaWalut();
+  hero();
   sygnal();
   wskazanie();
   mojProg();
@@ -385,6 +467,7 @@ async function wybierz(kod: string) {
   dziennikPorad();
   monitoringPrognoz();
   rysujWykresy();
+  coRuszaKursem();
   prognozy();
   backtest();
   analizy();
@@ -442,6 +525,18 @@ function instalacja() {
   });
 }
 
+// Spis sekcji po lewej (na szerokim ekranie): podswietla sekcje, ktora jest teraz na ekranie.
+function spisSekcji() {
+  const linki = new Map([...document.querySelectorAll<HTMLAnchorElement>(".spis a")].map((a) => [a.hash.slice(1), a]));
+  const obs = new IntersectionObserver((wpisy) => {
+    for (const w of wpisy) if (w.isIntersecting) {
+      linki.forEach((a) => a.removeAttribute("aria-current"));
+      linki.get(w.target.id)?.setAttribute("aria-current", "true");
+    }
+  }, { rootMargin: "-30% 0px -60% 0px" });
+  linki.forEach((_, id) => { const el = document.getElementById(id); if (el) obs.observe(el); });
+}
+
 async function start() {
   instalacja();
   ustawMotyw((localStorage.getItem("motyw") as "ciemny" | "jasny") ?? "ciemny");
@@ -475,9 +570,31 @@ async function start() {
     const kod = location.hash.slice(1).toUpperCase();
     if (kod !== stan.waluta?.kod && stan.indeks?.waluty.some((w) => w.kod === kod)) wybierz(kod);
   });
+  $("#wybor-czynnika").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-czynnik]");
+    if (!b) return;
+    wybranyCzynnik = b.dataset.czynnik!;
+    document.querySelectorAll("#wybor-czynnika button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    rysujKorelacje();
+  });
+  $("#scenariusz-suwaki").addEventListener("input", liczScenariusz);
+  $("#scenariusz-suwaki").addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).id !== "scenariusz-zeruj") return;
+    document.querySelectorAll<HTMLInputElement>("#scenariusz-suwaki input").forEach((i) => (i.value = "0"));
+    liczScenariusz();
+  });
+  spisSekcji();
   let czekaj = 0;
-  new ResizeObserver(() => { clearTimeout(czekaj); czekaj = window.setTimeout(() => stan.waluta && rysujWykresy(), 120); })
-    .observe($("#wykres"));
+  new ResizeObserver(() => {
+    clearTimeout(czekaj);
+    czekaj = window.setTimeout(() => {
+      if (!stan.waluta) return;
+      rysujWykresy();
+      rysujWplyw();
+      rysujKorelacje();
+      $("#rozklad-roku").innerHTML = svgRozkladu(stan.waluta.historia.kurs.slice(-252), stan.waluta.sygnal.kurs, $("#rozklad-roku").clientWidth);
+    }, 120);
+  }).observe($("#wykres"));
   const offline = () => ($("#offline").hidden = navigator.onLine);
   addEventListener("online", offline);
   addEventListener("offline", offline);

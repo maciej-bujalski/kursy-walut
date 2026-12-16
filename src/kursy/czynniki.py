@@ -1,7 +1,7 @@
 """Czynniki, ktore moga wplywac na kurs zlotego: stopy procentowe, nastroje rynkowe, ropa, dolar.
 
 Zrodla (bez kluczy API):
-- FRED (Bank Rezerwy Federalnej w St. Louis): stopy EBC i Fed, VIX, Brent, EUR/USD, obligacje USA;
+- FRED (Bank Rezerwy Federalnej w St. Louis): stopy EBC i Fed, VIX, Brent, EUR/USD, obligacje USA, S&P 500;
 - archiwum stop procentowych NBP (stopa referencyjna).
 
 Najwazniejsza zasada: w dniu t model moze znac tylko wartosci opublikowane przed t.
@@ -31,6 +31,7 @@ SERIE_FRED: dict[str, bool] = {
     "DCOILBRENTEU": False,  # ropa Brent (USD)
     "DEXUSEU": False,  # dolary za euro
     "DGS10": False,    # rentownosc 10-letnich obligacji USA
+    "SP500": False,    # indeks akcji S&P 500: apetyt na ryzyko
 }
 
 # Waluta -> seria stopy procentowej jej banku centralnego (albo rynku miedzybankowego)

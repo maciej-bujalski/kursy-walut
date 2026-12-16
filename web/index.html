@@ -16,44 +16,99 @@
   <script>document.documentElement.dataset.motyw = localStorage.getItem("motyw") || "ciemny";</script>
 </head>
 <body>
-  <header class="gora">
-    <div>
-      <h1>Kursy walut</h1>
-      <p id="aktualizacja" class="etykieta-male">Ładowanie danych…</p>
-    </div>
-    <div class="gora-prawo">
+  <a class="pomin" href="#tresc">Przejdź do treści</a>
+  <header class="pasek">
+    <p class="marka">Kursy walut</p>
+    <nav id="waluty" class="waluty" aria-label="Waluta"></nav>
+    <div class="pasek-prawo">
       <span id="offline" class="offline" hidden>offline: ostatnie zapisane dane</span>
       <a id="do-instalacji" class="przycisk" href="#instalacja">Zainstaluj</a>
       <button id="motyw" class="przycisk" type="button">Jasny motyw</button>
     </div>
   </header>
-
-  <nav id="waluty" class="waluty" aria-label="Waluta"></nav>
   <div id="progi-alert" class="alert-progu" role="status" hidden></div>
 
-  <main>
-    <section class="panel" aria-labelledby="t-sygnal">
-      <h2 id="t-sygnal">Kiedy wymieniać</h2>
+  <section class="hero" aria-labelledby="t-hero">
+    <div class="hero-kurs">
+      <h1 id="t-hero" class="hero-tytul">Kurs waluty</h1>
+      <p id="hero-liczba" class="hero-liczba">–</p>
+      <p id="hero-meta" class="hero-meta"></p>
+      <p id="aktualizacja" class="hero-swiezosc">Ładowanie danych…</p>
+    </div>
+    <figure class="hero-rok">
+      <p id="hero-werdykt" class="hero-werdykt"></p>
+      <div id="rozklad-roku" class="rozklad-roku"></div>
+      <figcaption id="rozklad-podpis" class="podpis"></figcaption>
+    </figure>
+    <div id="porady" class="porady"></div>
+  </section>
+
+  <div class="uklad">
+    <nav class="spis" aria-label="Sekcje strony">
+      <a href="#dlaczego">Dlaczego taka porada</a>
+      <a href="#prognoza">Kurs i prognoza</a>
+      <a href="#wplyw">Co rusza kursem</a>
+      <a href="#koszt">Ile to kosztuje</a>
+      <a href="#prog">Mój próg kursu</a>
+      <a href="#dziennik-sekcja">Dziennik porad</a>
+      <a href="#trafnosc">Jak dobre są prognozy</a>
+      <a href="#historia">Dane historyczne</a>
+      <a href="#instalacja">Na innych urządzeniach</a>
+    </nav>
+    <main id="tresc">
+    <section class="sekcja" id="dlaczego" aria-labelledby="t-dlaczego">
+      <h2 id="t-dlaczego">Dlaczego taka porada</h2>
+      <div id="wskazanie"></div>
       <div id="sygnal"></div>
     </section>
 
-    <section class="panel" aria-labelledby="t-wskazanie">
-      <h2 id="t-wskazanie">Porada na dziś</h2>
-      <div id="wskazanie"></div>
-    </section>
-
-    <section class="panel" aria-labelledby="t-progi">
-      <h2 id="t-progi">Mój próg kursu</h2>
-      <div class="kalkulator">
-        <label class="pole pole-male"><span>kupię, gdy spadnie do</span><input id="prog-kupno" type="text" inputmode="decimal" autocomplete="off" placeholder="brak" aria-label="Próg kupna w złotych"><span>zł</span></label>
-        <label class="pole pole-male"><span>sprzedam, gdy wzrośnie do</span><input id="prog-sprzedaz" type="text" inputmode="decimal" autocomplete="off" placeholder="brak" aria-label="Próg sprzedaży w złotych"><span>zł</span></label>
+    <section class="sekcja" id="prognoza" aria-labelledby="t-prognoza">
+      <h2 id="t-prognoza">Kurs i prognoza</h2>
+      <div class="przelacznik" role="group" aria-label="Zakres">
+        <button type="button" data-widok="krotko" aria-pressed="true">Miesiąc</button>
+        <button type="button" data-widok="dlugo" aria-pressed="false">Rok</button>
       </div>
-      <ul id="progi-stan" class="powody"></ul>
-      <p class="male">Progi zapisują się na tym urządzeniu i są sprawdzane względem kursu średniego NBP przy każdym otwarciu aplikacji. Gdy kurs dojdzie do progu, na górze pojawi się komunikat.</p>
+      <div id="wykres" class="wykres"></div>
+      <p class="legenda">
+        <span><i class="l-seria"></i>kurs średni NBP</span>
+        <span><i class="l-prognoza"></i>prognoza: <em id="model-sciezki"></em></span>
+        <span><i class="l-pasmo80"></i>80% szans</span>
+        <span><i class="l-pasmo95"></i>95% szans</span>
+      </p>
+      <div class="przewijana"><table id="prognozy" class="tabela"></table></div>
+      <p class="male">Środek prognozy daje regresja liniowa na 15 czynnikach (stopy procentowe, VIX, ropa, dolar, ruch samego kursu),
+        uczona na danych od 2012 roku. Przedziały pochodzą z rzeczywistych zmian kursu w danym horyzoncie, bez założenia rozkładu normalnego.</p>
     </section>
 
-    <section class="panel" aria-labelledby="t-kalkulator">
-      <h2 id="t-kalkulator">Ile to kosztuje</h2>
+    <section class="sekcja" id="wplyw" aria-labelledby="t-wplyw">
+      <h2 id="t-wplyw">Co rusza kursem</h2>
+      <p id="wplyw-wniosek" class="wniosek-duzy"></p>
+      <div class="dwie-kolumny">
+        <figure class="wykres-blok">
+          <figcaption>Skąd się wzięła zmiana kursu w ostatnich 4 tygodniach</figcaption>
+          <div id="wodospad" class="wykres-svg"></div>
+        </figure>
+        <figure class="wykres-blok">
+          <figcaption>Jak kurs reaguje na typowy tygodniowy ruch czynnika</figcaption>
+          <div id="efekty" class="wykres-svg"></div>
+        </figure>
+      </div>
+      <p id="wplyw-model" class="male"></p>
+      <h3 class="podtytul">Czy ten związek jest stały</h3>
+      <div id="wybor-czynnika" class="przelacznik" role="group" aria-label="Czynnik"></div>
+      <div id="wykres-korelacji" class="wykres"></div>
+      <p id="korelacja-opis" class="male"></p>
+      <div class="narzedzie">
+        <h3>Co jeśli w tym tygodniu</h3>
+        <div id="scenariusz-suwaki" class="suwaki"></div>
+        <p id="scenariusz-wynik" class="scenariusz-wynik" aria-live="polite"></p>
+        <p class="male">Szacunek z regresji tygodniowych zmian kursu na zmiany czynników z ostatnich 3 lat. Pokazuje, jak kurs zwykle
+          zachowywał się razem z rynkami, a nie co musi się stać. Przedział 80% uwzględnia ruchy, których czynniki nie tłumaczą.</p>
+      </div>
+    </section>
+
+    <section class="sekcja narzedzie" id="koszt" aria-labelledby="t-koszt">
+      <h2 id="t-koszt">Ile to kosztuje</h2>
       <div class="kalkulator">
         <div class="przelacznik" role="group" aria-label="Strona wymiany">
           <button type="button" data-strona="kupno" aria-pressed="true">Kupuję</button>
@@ -68,8 +123,18 @@
       <div id="plan-czesci"></div>
     </section>
 
-    <section class="panel" aria-labelledby="t-dziennik">
-      <h2 id="t-dziennik">Dziennik porad: czy się sprawdziły</h2>
+    <section class="sekcja narzedzie" id="prog" aria-labelledby="t-prog">
+      <h2 id="t-prog">Mój próg kursu</h2>
+      <div class="kalkulator">
+        <label class="pole pole-male"><span>kupię, gdy spadnie do</span><input id="prog-kupno" type="text" inputmode="decimal" autocomplete="off" placeholder="brak" aria-label="Próg kupna w złotych"><span>zł</span></label>
+        <label class="pole pole-male"><span>sprzedam, gdy wzrośnie do</span><input id="prog-sprzedaz" type="text" inputmode="decimal" autocomplete="off" placeholder="brak" aria-label="Próg sprzedaży w złotych"><span>zł</span></label>
+      </div>
+      <ul id="progi-stan" class="powody"></ul>
+      <p class="male">Progi zapisują się na tym urządzeniu i są sprawdzane względem kursu średniego NBP przy każdym otwarciu aplikacji. Gdy kurs dojdzie do progu, na górze pojawi się komunikat.</p>
+    </section>
+
+    <section class="sekcja" id="dziennik-sekcja" aria-labelledby="t-dziennik-sekcja">
+      <h2 id="t-dziennik-sekcja">Dziennik porad</h2>
       <p id="dziennik-wniosek" class="wniosek"></p>
       <div class="przewijana"><table id="dziennik" class="tabela"></table></div>
       <p class="male">Każdego dnia zapisuje się porada i kurs. Po miesiącu (21 sesjach) porada jest rozliczana: „wstrzymaj się” jest trafne,
@@ -82,29 +147,8 @@
         Dobrze skalibrowany model trafia w przedział 80% w około 80% przypadków.</p>
     </section>
 
-    <section class="panel" aria-labelledby="t-wykres">
-      <div class="naglowek-sekcji">
-        <h2 id="t-wykres">Kurs i prognoza</h2>
-        <div class="przelacznik" role="group" aria-label="Zakres">
-          <button type="button" data-widok="krotko" aria-pressed="true">Krótko: miesiąc</button>
-          <button type="button" data-widok="dlugo" aria-pressed="false">Długo: rok</button>
-        </div>
-      </div>
-      <div id="wykres" class="wykres"></div>
-      <p class="legenda">
-        <span><i class="l-seria"></i>kurs średni NBP</span>
-        <span><i class="l-prognoza"></i>prognoza: <em id="model-sciezki"></em></span>
-        <span><i class="l-pasmo80"></i>80% szans</span>
-        <span><i class="l-pasmo95"></i>95% szans</span>
-      </p>
-      <div class="przewijana"><table id="prognozy" class="tabela"></table></div>
-      <p class="male">Środek prognozy daje regresja liniowa na 15 czynnikach (stopy procentowe, VIX, ropa, dolar, ruch samego kursu),
-        uczona na danych od 2012 roku. Przedziały pochodzą z rzeczywistych zmian kursu w danym horyzoncie, bez założenia rozkładu normalnego.
-        Jak trafne były te prognozy w przeszłości, pokazuje backtest niżej.</p>
-    </section>
-
-    <section class="panel" aria-labelledby="t-backtest">
-      <h2 id="t-backtest">Jak dobre są prognozy (backtest)</h2>
+    <section class="sekcja" id="trafnosc" aria-labelledby="t-trafnosc">
+      <h2 id="t-trafnosc">Jak dobre są prognozy</h2>
       <p id="backtest-wniosek" class="wniosek"></p>
       <div class="przewijana"><table id="backtest" class="tabela"></table></div>
       <p id="backtest-opis" class="male"></p>
@@ -114,17 +158,14 @@
         z poprawką na nakładające się prognozy).</p>
     </section>
 
-    <section class="panel" aria-labelledby="t-kantor">
-      <h2 id="t-kantor">Kupno i sprzedaż w ostatnim roku</h2>
+    <section class="sekcja" id="historia" aria-labelledby="t-historia">
+      <h2 id="t-historia">Dane historyczne</h2>
+      <h3 class="podtytul">Kupno i sprzedaż w kantorze NBP w ostatnim roku</h3>
       <div id="wykres-c" class="wykres"></div>
-    </section>
-
-    <section aria-labelledby="t-analizy">
-      <h2 id="t-analizy" class="tytul-poza">Co mówią dane historyczne</h2>
       <div id="analizy" class="analizy"></div>
     </section>
 
-    <section class="panel instalacja" id="instalacja" aria-labelledby="t-instalacja">
+    <section class="sekcja instalacja" id="instalacja" aria-labelledby="t-instalacja">
       <h2 id="t-instalacja">Na innych urządzeniach</h2>
       <p id="instalacja-stan" class="przygaszony"></p>
       <div class="instalacja-uklad">
@@ -140,7 +181,8 @@
         </figure>
       </div>
     </section>
-  </main>
+    </main>
+  </div>
 
   <footer class="stopka">
     <p>Informacja statystyczna, nie porada inwestycyjna. Kursy z publicznego API Narodowego Banku Polskiego.</p>

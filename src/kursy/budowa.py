@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from kursy import analiza, cechy, czynniki, czynnikowe, dane, dziennik, modele, monitoring, porada, sygnal
+from kursy import analiza, cechy, czynniki, czynnikowe, dane, dziennik, modele, monitoring, porada, sygnal, wplyw
 from kursy.konfiguracja import HORYZONTY, WALUTY
 
 START_BACKTESTU = "2020-01-01"  # okres oceny: od 2020 (pandemia, wojna, inflacja: rozne rezimy rynku)
@@ -149,6 +149,7 @@ def zbuduj(katalog_danych: Path, wyjscie: Path, waluty: dict[str, str] = WALUTY,
         # monitoring prognoz: zapis dzisiejszych przedzialow i rozliczenie tych, ktorym minal horyzont
         monitoring.dopisz(katalog_danych, h["daty"][-1], kod, h["kurs"][-1], w["prognozy"])
         w["monitoring"] = monitoring.rozlicz(monitoring.wczytaj(katalog_danych), kurs, kod)
+        w["wplyw"] = wplyw.analiza(kurs, cz)  # co rusza kursem: regresja tygodniowa na czynniki rynkowe
         (wyjscie / f"{kod}.json").write_text(json.dumps(w, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
         kurs = w["historia"]["kurs"]
         lista.append({"kod": kod, "nazwa": nazwa, "kurs": kurs[-1],

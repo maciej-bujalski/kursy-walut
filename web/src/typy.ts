@@ -42,6 +42,17 @@ export interface HoryzontMonitoringu {
 }
 export interface Monitoring { od: string | null; horyzonty: HoryzontMonitoringu[] }
 
+export interface WspolczynnikWplywu {
+  czynnik: string; opis: string; jednostka: string; beta: number; sd: number;
+  efekt_sd: number; efekt_od: number; efekt_do: number; p: number;
+}
+export interface Wplyw {
+  regresja: { r2: number; n: number; reszta_sd: number; stala: number; od: string; do: string; wspolczynniki: WspolczynnikWplywu[] };
+  rozklad: { od: string; do: string; tygodnie: number; zmiana: number; reszta: number;
+    czynniki: { czynnik: string; opis: string; jednostka: string; ruch: number; wklad: number }[] };
+  korelacje: { czynnik: string; opis: string; rok: number; piec_lat: number; kroczaca: { daty: string[]; wartosci: number[] } }[];
+}
+
 export interface Waluta {
   kod: string;
   nazwa: string;
@@ -67,5 +78,6 @@ export interface Waluta {
     czesci_sprzedaz: Czesci;
   };
   monitoring: Monitoring;
+  wplyw: Wplyw | null;
   dziennik: { wpisy: WpisDziennika[]; podsumowanie: { ocenione: number; trafne: number; czeka: number } };
 }
