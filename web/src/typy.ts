@@ -39,6 +39,7 @@ export interface WpisDziennika {
 export interface HoryzontMonitoringu {
   h: number; ocenione: number; czeka: number;
   pokrycie80: number | null; pokrycie95: number | null; mape: number | null; mape_naiwny: number | null;
+  pokrycie80_mieszany?: number | null;
 }
 export interface Monitoring { od: string | null; horyzonty: HoryzontMonitoringu[] }
 

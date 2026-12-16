@@ -121,7 +121,8 @@ Stały przedział jest za szeroki, gdy jest spokojnie, a za wąski, gdy jest ner
 Mieszany trafia w 80–84% w każdych warunkach i jest średnio węższy (EUR: 1,75% wobec 1,85% kursu).
 Na miesiąc żadna metoda nie wygrywa wyraźnie: mieszany ma mniejsze różnice między okresami, ale w sumie trafia
 rzadziej (EUR 77%, USD 74%). Wagę 0,5 wybrałem po obejrzeniu tych wyników, więc to dopasowanie, a nie niezależny test.
-Prognozy zostają więc na przedziale stałym, a mieszany jest kandydatem do sprawdzenia w monitoringu na żywo.
+Prognozy zostają więc na przedziale stałym. Od 16 grudnia 2026 r. monitoring na żywo zapisuje obok niego przedział mieszany
+(kolumny `d80m`, `g80m` w `dane/dziennik_prognoz.csv`), a aplikacja pokazuje pokrycie obu na nowych danych.
 
 ![Zmienność rynku i kalibracja przedziałów](docs/zmiennosc.jpg)
 

@@ -55,6 +55,16 @@ def przedzial_skalowany(x: np.ndarray, srodek: float, h: int, poziom: float) -> 
     return srodek + np.quantile(z, alfa) * skala, srodek + np.quantile(z, 1 - alfa) * skala
 
 
+def przedzial_mieszany(x: np.ndarray, srodek: float, h: int, poziom: float) -> tuple[float, float]:
+    """Przedzial w logarytmach ze skala mieszana (ta sama miara do standaryzacji historii i do dzisiejszej skali)."""
+    m = mieszana(ewma(x))
+    z = _z(x, m, h)
+    z = z - z.mean()
+    alfa = (1 - poziom) / 2
+    skala = m[-1] * np.sqrt(h)
+    return srodek + np.quantile(z, alfa) * skala, srodek + np.quantile(z, 1 - alfa) * skala
+
+
 def _rezim(percentyl: float) -> str:
     return next(n for n, od, do in REZIMY if od <= percentyl < do)
 

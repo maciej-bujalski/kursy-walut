@@ -147,6 +147,11 @@ def zbuduj(katalog_danych: Path, wyjscie: Path, waluty: dict[str, str] = WALUTY,
         wpisy, podsum = dziennik.rozlicz(dziennik.wczytaj(katalog_danych), kurs, kod, h=w["wskazanie"]["h"])
         w["dziennik"] = {"wpisy": wpisy, "podsumowanie": podsum}
         # monitoring prognoz: zapis dzisiejszych przedzialow i rozliczenie tych, ktorym minal horyzont
+        x = np.log(np.asarray(h["kurs"], dtype=float))
+        for p in w["prognozy"]:
+            if p["h"] in monitoring.HORYZONTY:  # przedzial mieszany obok zwyklego: test na nowych danych
+                d, g = zmiennosc.przedzial_mieszany(x, float(np.log(p["srodek"])), p["h"], 0.8)
+                p.update({"d80m": _zaokr(np.exp(d)), "g80m": _zaokr(np.exp(g))})
         monitoring.dopisz(katalog_danych, h["daty"][-1], kod, h["kurs"][-1], w["prognozy"])
         w["monitoring"] = monitoring.rozlicz(monitoring.wczytaj(katalog_danych), kurs, kod)
         w["wplyw"] = wplyw.analiza(kurs, cz)  # co rusza kursem: regresja tygodniowa na czynniki rynkowe

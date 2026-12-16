@@ -45,3 +45,22 @@ def test_rozlicz_pusty_dziennik():
     kurs = pd.Series([4.0], index=pd.bdate_range("2026-01-01", periods=1))
     wynik = monitoring.rozlicz(pd.DataFrame(columns=monitoring.KOLUMNY), kurs, "EUR")
     assert wynik["od"] is None and all(x["ocenione"] == 0 for x in wynik["horyzonty"])
+
+
+def test_przedzial_mieszany_zapisywany_i_rozliczany(tmp_path):
+    daty = pd.bdate_range("2026-01-01", periods=4)
+    kurs = pd.Series([4.0, 4.05, 4.2, 4.0], index=daty)
+    p = [{**_prognoza(1, 4.0, 3.9, 4.1, 3.8, 4.2), "d80m": 4.0, "g80m": 4.1}]
+    monitoring.dopisz(tmp_path, daty[0].date().isoformat(), "EUR", 4.0, p)
+    monitoring.dopisz(tmp_path, daty[1].date().isoformat(), "EUR", 4.05, [{**_prognoza(1, 4.05, 4.0, 4.3, 3.9, 4.4), "d80m": 4.0, "g80m": 4.1}])
+    h1 = monitoring.rozlicz(monitoring.wczytaj(tmp_path), kurs, "EUR")["horyzonty"][0]
+    assert h1["pokrycie80"] == 100.0 and h1["pokrycie80_mieszany"] == 50.0   # 4,05 w obu; 4,2 tylko w zwyklym
+
+
+def test_stare_wpisy_bez_przedzialu_mieszanego():
+    daty = pd.bdate_range("2026-01-01", periods=3)
+    kurs = pd.Series([4.0, 4.05, 4.1], index=daty)
+    d = pd.DataFrame([{"data": daty[0].date().isoformat(), "waluta": "EUR", "h": 1, "model": "ridge", "kurs": 4.0,
+                       "srodek": 4.0, "d80": 3.9, "g80": 4.1, "d95": 3.8, "g95": 4.2}])
+    h1 = monitoring.rozlicz(d, kurs, "EUR")["horyzonty"][0]
+    assert h1["ocenione"] == 1 and h1["pokrycie80_mieszany"] is None

@@ -222,12 +222,14 @@ function monitoringPrognoz() {
   $("#monitoring").innerHTML = `<thead><tr><th>Horyzont</th><th>Rozliczone</th><th>Czeka</th>
       <th>W przedziale 80%<br><span class="przygaszony">na żywo / backtest</span></th>
       <th>W przedziale 95%<br><span class="przygaszony">na żywo / backtest</span></th>
+      <th>Mieszany 80%<br><span class="przygaszony">na żywo</span></th>
       <th>Średni błąd<br><span class="przygaszony">model / naiwny</span></th></tr></thead>
     <tbody>${m.horyzonty.map((x) => {
       const b = bt(x.h);
       return `<tr><td>${etykiety[x.h] ?? x.h}</td><td class="liczba">${x.ocenione}</td><td class="liczba">${x.czeka}</td>
         <td class="liczba">${para(x.pokrycie80, b ? b.pokrycie80 * 100 : undefined, 0)}</td>
         <td class="liczba">${para(x.pokrycie95, b ? b.pokrycie95 * 100 : undefined, 0)}</td>
+        <td class="liczba">${x.pokrycie80_mieszany == null ? "–" : procent(x.pokrycie80_mieszany, 0)}</td>
         <td class="liczba">${x.mape == null ? "–" : `${procent(x.mape, 2)} <span class="przygaszony">/ ${procent(x.mape_naiwny!, 2)}</span>`}</td></tr>`;
     }).join("")}</tbody>`;
 }
