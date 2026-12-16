@@ -1,5 +1,5 @@
 // Sekcja "Co rusza kursem": czyste funkcje (liczby i zdania) oraz wykresy SVG skladane jako tekst.
-import type { Wplyw } from "./typy";
+import type { GrupaDecyzji, Wplyw } from "./typy";
 import { data, liczba, procent } from "./teksty";
 
 const MINUS = "−";
@@ -54,5 +54,33 @@ export function zdanieRozkladu(r: Wplyw["rozklad"], kod: string): string {
   z += ` Ruchy na rynkach światowych tłumaczą z tego ${pkt(wyjasnione)}`;
   z += glowny ? `, najwięcej: ${glowny.opis.charAt(0).toLowerCase()}${glowny.opis.slice(1)} ${ruchCzynnika(glowny.ruch, glowny.jednostka)}.` : ".";
   z += ` Pozostałe ${pkt(r.reszta)} to sprawy, których te czynniki nie obejmują, np. krajowe.`;
+  return z;
+}
+
+const DOPELNIACZ: Record<string, string> = { EUR: "euro", USD: "dolara" };
+const KIERUNEK = { podwyzka: "podwyżkach", obnizka: "obniżkach" } as const;
+
+export function wniosekDecyzji(grupy: GrupaDecyzji[], kod: string): string {
+  const kogo = DOPELNIACZ[kod] ?? kod;
+  const kto = NAZWY[kod]?.nazwa ?? kod;
+  const maks = Math.max(...grupy.map((g) => Math.abs(g.reakcja)));
+  const istotne0 = grupy.filter((g) => g.p_reakcja < 0.05);
+  let z = istotne0.length
+    ? `W dniu decyzji kurs ${kogo} zmieniał się średnio najwyżej o ${procent(maks, 2)}; istotnie: ` +
+      istotne0.map((g) => `po ${KIERUNEK[g.kierunek]} ${g.opis} (${procent(g.reakcja, 2, true)})`).join(", ") + "."
+    : `W dniu decyzji kurs ${kogo} zmieniał się średnio najwyżej o ${procent(maks, 2)}, a żadna z tych reakcji nie jest istotna statystycznie. ` +
+      "Rynek zwykle wycenia decyzje wcześniej, więc kurs reaguje głównie na zaskoczenia.";
+  const istotnePo = grupy.filter((g) => g.p_po < 0.05);
+  if (istotnePo.length)
+  {
+    const nijaki = kod === "EUR"; // "euro bylo drozsze", "dolar byl drozszy"
+    const byl = nijaki ? "było" : "był";
+    const [drozszy, tanszy] = nijaki ? ["droższe", "tańsze"] : ["droższy", "tańszy"];
+    z += " Wyjątek: " + istotnePo.map((g) => `po ${KIERUNEK[g.kierunek]} ${g.opis} (${g.n} decyzji) ${kto} ${byl} po miesiącu średnio o ` +
+      `${procent(Math.abs(g.po_miesiacu), 2)} ${g.po_miesiacu > 0 ? drozszy : tanszy} (p = ${liczba(g.p_po, 3)})` +
+      (g.po_bez_skrajnych != null && g.p_bez_skrajnych != null && g.p_bez_skrajnych >= 0.05
+        ? `, ale bez 2 najbardziej skrajnych decyzji zostaje ${procent(g.po_bez_skrajnych, 2, true)} (p = ${liczba(g.p_bez_skrajnych, 2)}), ` +
+          "więc wynik ciągną pojedyncze wydarzenia" : "")).join("; ") + ".";
+  }
   return z;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { histogram, scenariusz, wodospad, zdanieRozkladu, ruchCzynnika } from "./wplyw";
+import { histogram, scenariusz, wodospad, zdanieRozkladu, ruchCzynnika, wniosekDecyzji } from "./wplyw";
 import type { Wplyw } from "./typy";
 
 const rozklad: Wplyw["rozklad"] = {
@@ -56,5 +56,31 @@ describe("opisy", () => {
     expect(zdanieRozkladu(rozklad, "EUR")).toBe(
       "Od 17 listopada euro podrożało o 1,27%. Ruchy na rynkach światowych tłumaczą z tego +0,89 pkt proc., " +
       "najwięcej: akcje w USA (S&P 500) −6,0%. Pozostałe +0,38 pkt proc. to sprawy, których te czynniki nie obejmują, np. krajowe.");
+  });
+});
+
+describe("decyzje o stopach", () => {
+  const g = (bank: string, opis: string, kierunek: "podwyzka" | "obnizka", reakcja: number, p_reakcja: number, po_miesiacu: number, p_po: number, n = 10) =>
+    ({ bank, opis, kierunek, n, od: "2012-01-01", ostatnia: "2026-01-01", srednia: [], dol: [], gora: [], reakcja, p_reakcja, po_miesiacu, p_po,
+      po_bez_skrajnych: null as number | null, p_bez_skrajnych: null as number | null });
+  it("bez istotnych reakcji mówi, że rynek wycenia decyzje wcześniej", () => {
+    expect(wniosekDecyzji([g("NBP", "RPP (NBP)", "podwyzka", -0.102, 0.64, 0.56, 0.55), g("Fed", "Fed", "obnizka", -0.003, 0.97, 0.3, 0.6)], "EUR"))
+      .toBe("W dniu decyzji kurs euro zmieniał się średnio najwyżej o 0,10%, a żadna z tych reakcji nie jest istotna statystycznie. " +
+        "Rynek zwykle wycenia decyzje wcześniej, więc kurs reaguje głównie na zaskoczenia.");
+  });
+  it("wymienia istotne wyniki po miesiącu", () => {
+    expect(wniosekDecyzji([g("NBP", "RPP (NBP)", "podwyzka", -0.13, 0.65, 2.05, 0.19), g("Fed", "Fed", "obnizka", -0.028, 0.88, 1.979, 0.045, 11)], "USD"))
+      .toBe("W dniu decyzji kurs dolara zmieniał się średnio najwyżej o 0,13%, a żadna z tych reakcji nie jest istotna statystycznie. " +
+        "Rynek zwykle wycenia decyzje wcześniej, więc kurs reaguje głównie na zaskoczenia. " +
+        "Wyjątek: po obniżkach Fed (11 decyzji) dolar był po miesiącu średnio o 1,98% droższy (p = 0,045).");
+  });
+  it("rodzaj nijaki dla euro", () => {
+    expect(wniosekDecyzji([g("EBC", "EBC", "obnizka", 0.02, 0.8, -0.9, 0.03, 14)], "EUR"))
+      .toContain("po obniżkach EBC (14 decyzji) euro było po miesiącu średnio o 0,90% tańsze (p = 0,030).");
+  });
+  it("ostrzega, gdy wynik ciągną pojedyncze wydarzenia", () => {
+    const fed = { ...g("Fed", "Fed", "obnizka", -0.028, 0.88, 1.979, 0.045, 11), po_bez_skrajnych: 0.9, p_bez_skrajnych: 0.161 };
+    expect(wniosekDecyzji([fed], "USD")).toContain(
+      "dolar był po miesiącu średnio o 1,98% droższy (p = 0,045), ale bez 2 najbardziej skrajnych decyzji zostaje +0,90% (p = 0,16), więc wynik ciągną pojedyncze wydarzenia.");
   });
 });

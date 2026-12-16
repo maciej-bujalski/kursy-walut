@@ -46,6 +46,7 @@ def test_buduje_indeks_i_plik_waluty(tmp_path):
     assert eur["dziennik"]["podsumowanie"]["ocenione"] == 0
     assert [x["h"] for x in eur["monitoring"]["horyzonty"]] == [1, 5, 21]
     assert eur["wplyw"] is None  # czynniki w danych testowych sa stale, wiec nie ma czego analizowac
+    assert eur["decyzje"] is None  # stale stopy: zadnych decyzji do zbadania
     assert all(x["ocenione"] == 0 and x["czeka"] == 1 for x in eur["monitoring"]["horyzonty"])
     assert eur["analizy"]["czesci_kupno"]["czesci"] == 4
     assert len(eur["rynek"]) >= 1

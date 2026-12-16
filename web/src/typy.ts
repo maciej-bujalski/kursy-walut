@@ -53,6 +53,13 @@ export interface Wplyw {
   korelacje: { czynnik: string; opis: string; rok: number; piec_lat: number; kroczaca: { daty: string[]; wartosci: number[] } }[];
 }
 
+export interface GrupaDecyzji {
+  bank: string; opis: string; kierunek: "podwyzka" | "obnizka"; n: number; od: string; ostatnia: string;
+  srednia: number[]; dol: number[]; gora: number[]; reakcja: number; p_reakcja: number; po_miesiacu: number; p_po: number;
+  po_bez_skrajnych: number | null; p_bez_skrajnych: number | null;
+}
+export interface Decyzje { przed: number; po: number; grupy: GrupaDecyzji[] }
+
 export interface Waluta {
   kod: string;
   nazwa: string;
@@ -79,5 +86,6 @@ export interface Waluta {
   };
   monitoring: Monitoring;
   wplyw: Wplyw | null;
+  decyzje: Decyzje | null;
   dziennik: { wpisy: WpisDziennika[]; podsumowanie: { ocenione: number; trafne: number; czeka: number } };
 }

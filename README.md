@@ -19,7 +19,7 @@ Nie ma serwera: dane i prognozy liczy co dzień GitHub Actions, a strona leży n
 | Obszar | Co pokazuje projekt |
 |---|---|
 | Inżynieria danych | przyrostowe pobieranie tabel A i C z API NBP (kawałki po 93 dni, ponawianie przy błędach), historia od 2012 r. w CSV, kontrola jakości (duplikaty, luki, skoki kursu, kupno < sprzedaż), harmonogram w GitHub Actions, wdrożenie na Pages |
-| Analiza danych | położenie kursu (percentyle, rozkład z roku), odchylenie od średnich, marża kantoru NBP, efekt dnia tygodnia, ocena „czy czekanie na niski kurs pomagało”, **wpływ czynników rynkowych** (regresja z błędami Neweya-Westa, rozkład zmiany kursu, korelacje kroczące, scenariusze) |
+| Analiza danych | położenie kursu (percentyle, rozkład z roku), odchylenie od średnich, marża kantoru NBP, efekt dnia tygodnia, ocena „czy czekanie na niski kurs pomagało”, **wpływ czynników rynkowych** (regresja z błędami Neweya-Westa, rozkład zmiany kursu, korelacje kroczące, scenariusze), **reakcja na decyzje RPP, EBC i Fed** (badanie zdarzeń z testem odporności) |
 | Modelowanie | 8 modeli prognoz (w tym 2 na 15 czynnikach rynkowych), backtest z przesuwanym punktem startu, test Diebolda-Mariano z poprawką Neweya-Westa, kalibracja przedziałów niepewności |
 | Monitoring modelu | dziennik porad: każda porada zapisana z kursem i rozliczona po miesiącu na prawdziwych danych, nie tylko w backteście; powiadomienia na telefon (ntfy) o zmianie porady i przekroczeniu progu |
 | Aplikacja | statyczna PWA (Vite + TypeScript), wykresy SVG bez bibliotek, ciemny i jasny motyw, układ na telefon, tablet i komputer, tryb offline |
@@ -70,6 +70,29 @@ od −0,65 do +0,12, więc związek nie jest stały. To opis wspólnego ruchu, a
 
 ![Co rusza kursem: rozkład zmiany i wpływ czynników](docs/wplyw.jpg)
 ![Scenariusz co jeśli](docs/scenariusz.jpg)
+
+## Decyzje o stopach procentowych
+
+Badanie zdarzeń ([`kursy.wydarzenia`](src/kursy/wydarzenia.py)): każda zmiana stóp RPP, EBC i Fed od 2012 r.
+(dane: archiwum NBP, FRED). Dla każdej liczę ścieżkę kursu od 10 sesji przed do 20 sesji po pierwszym fixingu NBP,
+który mógł uwzględnić decyzję. RPP i Fed ogłaszają decyzje po fixingu, a EBC w czwartek o 14:15,
+choć stopa obowiązuje od środy za tydzień. Wykresy pokazują średnią ścieżkę po podwyżkach i obniżkach z przedziałem 90%.
+
+| Kurs | Bank | Decyzje | Ile | W dniu decyzji | Po 20 sesjach |
+|---|---|---|---|---|---|
+| EUR/PLN | RPP | podwyżki | 12 | −0,10% (p = 0,64) | +0,56% (p = 0,56) |
+| EUR/PLN | RPP | obniżki | 22 | +0,09% (p = 0,55) | +0,20% (p = 0,57) |
+| EUR/PLN | EBC | podwyżki | 12 | −0,06% (p = 0,42) | +0,07% (p = 0,88) |
+| EUR/PLN | EBC | obniżki | 14 | +0,02% (p = 0,85) | −0,35% (p = 0,26) |
+| USD/PLN | Fed | podwyżki | 21 | −0,20% (p = 0,26) | +0,15% (p = 0,85) |
+| USD/PLN | Fed | obniżki | 11 | −0,03% (p = 0,88) | +1,98% (p = 0,045) |
+
+W dniu decyzji kurs prawie się nie rusza, a żadna reakcja nie jest istotna. Rynek wycenia decyzje wcześniej,
+więc liczy się zaskoczenie, a nie sama zmiana. Jedyny istotny wynik (dolar po obniżkach Fed) ciągną dwie nadzwyczajne
+obniżki z marca 2020 r. (+7,2% i +6,4%). Bez nich zostaje +0,90% (p = 0,16). Aplikacja sama robi ten test odporności
+dla każdego istotnego wyniku.
+
+![Kurs przed i po decyzjach RPP, EBC i Fed](docs/decyzje.jpg)
 
 ## Ile to kosztuje
 

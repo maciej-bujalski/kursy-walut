@@ -27,6 +27,7 @@ NBP_STOPY = "https://static.nbp.pl/dane/stopy/stopy_procentowe_archiwum.xml"
 SERIE_FRED: dict[str, bool] = {
     "ECBDFR": False,   # stopa depozytowa EBC
     "DFF": False,      # stopa Fed
+    "DFEDTARU": False, # gorna granica docelowej stopy Fed: zmienia sie tylko przy decyzjach
     "VIXCLS": False,   # indeks zmiennosci S&P 500: "strach" na rynkach
     "DCOILBRENTEU": False,  # ropa Brent (USD)
     "DEXUSEU": False,  # dolary za euro

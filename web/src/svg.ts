@@ -1,7 +1,7 @@
 // Wykresy SVG skladane jako tekst: rozklad kursu z roku (hero), wodospad zmiany i wplyw czynnikow.
 import { histogram, type Krok } from "./wplyw";
 import { liczba, procent } from "./teksty";
-import type { WspolczynnikWplywu } from "./typy";
+import type { GrupaDecyzji, WspolczynnikWplywu } from "./typy";
 
 const zl = (v: number) => liczba(v, 4);
 const pp = (v: number) => procent(v, 2, true);
@@ -72,4 +72,32 @@ export function svgEfekty(wsp: WspolczynnikWplywu[], szerokosc = 560): string {
     <text x="${x(0) - 6}" y="10" text-anchor="end" class="os-tekst">← złoty mocniejszy</text>
     <text x="${x(0) + 6}" y="10" class="os-tekst">złoty słabszy →</text>
     ${rzedy}</svg>`;
+}
+
+// Panel badania zdarzen: srednia sciezka kursu po podwyzkach i obnizkach jednego banku, z przedzialem 90%.
+// Wspolna skala Y dla wszystkich paneli, zeby dalo sie je uczciwie porownac.
+export const KOLOR_KIERUNKU = { podwyzka: "var(--seria)", obnizka: "var(--sprzedaz)" } as const;
+
+export function svgDecyzji(grupy: GrupaDecyzji[], przed: number, po: number, yMin: number, yMax: number, szerokosc = 360): string {
+  const W = Math.max(260, Math.round(szerokosc)), H = 230, lewo = 44, prawo = 16, gora = 14, dol = 26;
+  const x = (k: number) => lewo + ((k + przed) / (przed + po)) * (W - lewo - prawo);
+  const y = (v: number) => gora + ((yMax - v) / (yMax - yMin || 1)) * (H - gora - dol);
+  const k = Array.from({ length: przed + po + 1 }, (_, i) => i - przed);
+  const krok = (yMax - yMin) > 3 ? 1 : 0.5;
+  const znaczniki: number[] = [];
+  for (let v = Math.ceil(yMin / krok) * krok; v <= yMax + 1e-9; v += krok) znaczniki.push(Math.round(v * 100) / 100);
+  const siatka = znaczniki.map((v) => `<line x1="${lewo}" x2="${W - prawo}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? "os-zero" : "siatka"}"/>
+    <text x="${lewo - 6}" y="${y(v) + 4}" text-anchor="end" class="os-tekst">${v > 0 ? "+" : v < 0 ? "−" : ""}${liczba(Math.abs(v), krok < 1 ? 1 : 0)}%</text>`).join("");
+  const serie = grupy.map((g) => {
+    const kolor = KOLOR_KIERUNKU[g.kierunek];
+    const pasmo = k.map((d, i) => `${x(d).toFixed(1)},${y(g.gora[i]).toFixed(1)}`).join(" ") + " " +
+      k.map((d, i) => `${x(d).toFixed(1)},${y(g.dol[i]).toFixed(1)}`).reverse().join(" ");
+    const linia = k.map((d, i) => `${i ? "L" : "M"}${x(d).toFixed(1)},${y(g.srednia[i]).toFixed(1)}`).join("");
+    const opis = `${g.kierunek === "podwyzka" ? "Podwyżki" : "Obniżki"} ${g.opis}, ${g.n} decyzji: w dniu decyzji ${pp(g.reakcja)}, po ${po} sesjach ${pp(g.po_miesiacu)}`;
+    return `<polygon points="${pasmo}" fill="${kolor}" opacity="0.14"><title>${opis}</title></polygon>
+      <path d="${linia}" fill="none" stroke="${kolor}" stroke-width="2" stroke-linejoin="round"><title>${opis}</title></path>`;
+  }).join("");
+  const osX = [-przed, 0, po / 2, po].map((d) => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle" class="os-tekst">${d === 0 ? "decyzja" : d > 0 ? `+${d}` : d}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurs przed i po decyzjach ${grupy[0]?.opis ?? ""}">
+    ${siatka}<line x1="${x(0)}" x2="${x(0)}" y1="${gora}" y2="${H - dol}" class="znacznik-decyzji"/>${serie}${osX}</svg>`;
 }

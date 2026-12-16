@@ -12,8 +12,8 @@ import { dodajSesje, opisSwiezosci } from "./kalendarz";
 import { czytajProgi, sprawdzProgi, stanProgu, type Progi } from "./progi";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 import { INSTRUKCJE, kolejnosc, platforma } from "./instalacja";
-import { ruchCzynnika, scenariusz, wodospad, zdanieRozkladu } from "./wplyw";
-import { svgEfekty, svgRozkladu, svgWodospad } from "./svg";
+import { ruchCzynnika, scenariusz, wniosekDecyzji, wodospad, zdanieRozkladu } from "./wplyw";
+import { svgDecyzji, svgEfekty, svgRozkladu, svgWodospad } from "./svg";
 
 type Widok = "krotko" | "dlugo";
 const stan: { indeks?: Indeks; waluta?: Waluta; widok: Widok; strona: Strona } = {
@@ -451,6 +451,39 @@ function liczScenariusz() {
     <span class="przygaszony">(80% szans: ${zl(kurs * Math.exp(sc.d80 / 100))}–${zl(kurs * Math.exp(sc.g80 / 100))} zł)</span>`;
 }
 
+// Sekcja "Decyzje o stopach": trzy panele (RPP, EBC, Fed) ze wspolna skala i tabela wynikow.
+function decyzjeStop() {
+  const w = stan.waluta!;
+  const d = w.decyzje;
+  $("#decyzje").hidden = !d;
+  if (!d) return;
+  $("#decyzje-wniosek").textContent = wniosekDecyzji(d.grupy, w.kod);
+  rysujDecyzje();
+  const istotny = (p: number) => (p < 0.05 ? ' class="liczba istotny"' : ' class="liczba"');
+  $("#decyzje-tabela").innerHTML = `<thead><tr><th>Bank</th><th>Decyzje</th><th>Ile</th><th>Od</th>
+      <th>Zmiana kursu w dniu decyzji</th><th>Po ${d.po} sesjach</th></tr></thead>
+    <tbody>${d.grupy.map((g) => `<tr><td>${g.opis}</td><td>${g.kierunek === "podwyzka" ? "podwyżki" : "obniżki"}</td>
+      <td class="liczba">${g.n}</td><td>${data(g.od, false)} ${g.od.slice(0, 4)}</td>
+      <td${istotny(g.p_reakcja)}>${procent(g.reakcja, 2, true)} <span class="przygaszony">p = ${liczba(g.p_reakcja, 2)}</span></td>
+      <td${istotny(g.p_po)}>${procent(g.po_miesiacu, 2, true)} <span class="przygaszony">p = ${liczba(g.p_po, 2)}</span></td></tr>`).join("")}</tbody>`;
+}
+
+function rysujDecyzje() {
+  const d = stan.waluta?.decyzje;
+  if (!d) return;
+  const wszystkie = d.grupy.flatMap((g) => [...g.dol, ...g.gora]);
+  const yMin = Math.floor(Math.min(...wszystkie, 0) * 2) / 2, yMax = Math.ceil(Math.max(...wszystkie, 0) * 2) / 2;
+  const banki = [...new Set(d.grupy.map((g) => g.bank))];
+  const kontener = $("#decyzje-panele");
+  const szer = innerWidth > 860 ? (kontener.clientWidth - 24 * (banki.length - 1)) / banki.length : kontener.clientWidth;
+  kontener.innerHTML = banki.map((b) => {
+    const grupy = d.grupy.filter((g) => g.bank === b);
+    const ile = grupy.map((g) => `${g.n} ${g.kierunek === "podwyzka" ? "podwyżek" : "obniżek"}`).join(", ");
+    return `<figure class="panel-decyzji"><figcaption>${grupy[0].opis}</figcaption><p>${ile}</p>
+      ${svgDecyzji(grupy, d.przed, d.po, yMin, yMax, szer)}</figure>`;
+  }).join("");
+}
+
 async function wybierz(kod: string) {
   try {
     stan.waluta = await pobierz<Waluta>(`${kod}.json`);
@@ -469,6 +502,7 @@ async function wybierz(kod: string) {
   monitoringPrognoz();
   rysujWykresy();
   coRuszaKursem();
+  decyzjeStop();
   prognozy();
   backtest();
   analizy();
@@ -593,6 +627,7 @@ async function start() {
       rysujWykresy();
       rysujWplyw();
       rysujKorelacje();
+      rysujDecyzje();
       $("#rozklad-roku").innerHTML = svgRozkladu(stan.waluta.historia.kurs.slice(-252), stan.waluta.sygnal.kurs, $("#rozklad-roku").clientWidth);
     }, 120);
   }).observe($("#wykres"));
