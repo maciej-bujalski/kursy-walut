@@ -12,14 +12,14 @@ Nie ma serwera: dane i prognozy liczy co dzień GitHub Actions, a strona leży n
 
 > Informacja statystyczna, nie porada inwestycyjna.
 
-![Kiedy wymieniać](docs/sygnal.jpg)
+![Kurs, rozkład kursu z ostatniego roku i porady](docs/hero.jpg)
 
 ## Co jest w środku
 
 | Obszar | Co pokazuje projekt |
 |---|---|
 | Inżynieria danych | przyrostowe pobieranie tabel A i C z API NBP (kawałki po 93 dni, ponawianie przy błędach), historia od 2012 r. w CSV, kontrola jakości (duplikaty, luki, skoki kursu, kupno < sprzedaż), harmonogram w GitHub Actions, wdrożenie na Pages |
-| Analiza danych | położenie kursu (percentyle), odchylenie od średnich, marża kantoru NBP, efekt dnia tygodnia, ocena „czy czekanie na niski kurs pomagało” |
+| Analiza danych | położenie kursu (percentyle, rozkład z roku), odchylenie od średnich, marża kantoru NBP, efekt dnia tygodnia, ocena „czy czekanie na niski kurs pomagało”, **wpływ czynników rynkowych** (regresja z błędami Neweya-Westa, rozkład zmiany kursu, korelacje kroczące, scenariusze) |
 | Modelowanie | 8 modeli prognoz (w tym 2 na 15 czynnikach rynkowych), backtest z przesuwanym punktem startu, test Diebolda-Mariano z poprawką Neweya-Westa, kalibracja przedziałów niepewności |
 | Monitoring modelu | dziennik porad: każda porada zapisana z kursem i rozliczona po miesiącu na prawdziwych danych, nie tylko w backteście; powiadomienia na telefon (ntfy) o zmianie porady i przekroczeniu progu |
 | Aplikacja | statyczna PWA (Vite + TypeScript), wykresy SVG bez bibliotek, ciemny i jasny motyw, układ na telefon, tablet i komputer, tryb offline |
@@ -39,7 +39,37 @@ jeden: „Raczej teraz” / „Raczej wstrzymaj się”; sprzeczne: „Bez pośp
 Pod poradą są powody, wynik podpowiedzi w przeszłości, zakres, w którym kurs zwykle jest za miesiąc,
 i sekcja „Co mówi rynek” (najsilniejsze czynniki opisane zdaniami).
 
-![Porada na dziś i czynniki](docs/porada.jpg)
+
+## Co rusza kursem
+
+Jak kurs złotego zwykle zmienia się razem z rynkami światowymi: EUR/USD, akcje w USA (S&P 500), indeks strachu VIX,
+ropa Brent i rentowność 10-letnich obligacji USA (dane FRED). Kod: [`kursy.wplyw`](src/kursy/wplyw.py).
+
+- **Zmiany tygodniowe** (5 sesji), liczone każdego dnia. Dzienne zmiany zaniżają związek, bo fixing NBP jest przed
+  zamknięciem rynków w USA. Tygodnie liczone tylko co 5 sesji dawały wyniki zależne od dnia tygodnia,
+  od którego zaczyna się siatka (R² dla EUR skakało między 0,15 a 0,25). Na oknach nakładających się wynik jest stabilny,
+  a niepewność liczę metodą Neweya-Westa.
+- **Regresja** z ostatnich 3 lat (756 sesji): wpływ typowego tygodniowego ruchu każdego czynnika na kurs, z przedziałem 90%.
+- **Rozkład ostatnich 4 tygodni** (wykres wodospadowy): ile zmiany kursu tłumaczą ruchy czynników, a ile zostaje
+  na sprawy, których te czynniki nie obejmują.
+- **Korelacja krocząca** (pół roku): czy związek jest stały.
+- **Scenariusz**: suwaki „co jeśli w tym tygodniu”, wynik z przedziałem 80% z rozrzutu reszt regresji.
+
+Wyniki (3 lata do 16 grudnia 2026):
+
+| | EUR/PLN | USD/PLN |
+|---|---|---|
+| Część tygodniowych wahań tłumaczona przez czynniki (R²) | 20% | 67% |
+| Typowy ruch EUR/USD (±0,9%) | −0,08% (p = 0,04) | −0,89% (p < 0,001) |
+| Typowy ruch S&P 500 (±2,0%) | −0,13% (p = 0,005) | −0,18% (p = 0,001) |
+| Typowy ruch VIX (±3,8 pkt) | +0,11% (p = 0,10) | +0,05% (p = 0,42) |
+
+Kurs dolara w złotych to w dwóch trzecich historia EUR/USD. Euro w złotych reaguje głównie na nastroje na rynkach:
+spadek akcji w USA oznacza słabszego złotego. Korelacja z S&P 500 w półrocznych oknach wahała się jednak
+od −0,65 do +0,12, więc związek nie jest stały. To opis wspólnego ruchu, a nie przyczyna ani prognoza.
+
+![Co rusza kursem: rozkład zmiany i wpływ czynników](docs/wplyw.jpg)
+![Scenariusz co jeśli](docs/scenariusz.jpg)
 
 ## Ile to kosztuje
 
@@ -60,7 +90,7 @@ w 5% najgorszych przypadków wychodziła o tyle gorzej od średniego kursu z tyc
 
 Średnio obie metody wychodzą tak samo (różnica do 0,03%): części nie poprawiają kursu, tylko chronią przed złym dniem.
 
-![Kalkulator z marżą, plan w częściach i dziennik porad](docs/kalkulator.jpg)
+![Kalkulator z marżą i plan w częściach](docs/koszt.jpg)
 
 ## Dziennik porad i powiadomienia
 
@@ -106,7 +136,6 @@ dnia z percentylem 90-dniowym ≤ 20, a jeśli taki dzień nie nadejdzie, ostatn
 Średnio wychodzi minimalnie taniej, ale różnice to ułamki procenta, mniejsze niż marża kantoru NBP (ok. 2%),
 a strategia częściej przegrywa lub remisuje, niż wygrywa. Wskaźnik opisuje więc położenie kursu, a nie przewiduje jego ruchu.
 
-![Analizy historyczne](docs/analizy.jpg)
 
 ## Prognozy i backtest
 
@@ -182,14 +211,12 @@ niezależnych lat, a okres 2020–2025 był wyjątkowo zmienny. Pierwsza wersja 
 i dla roku dawała 65% zamiast 80% (liczone wtedy dla sześciu walut); całą historię wybrałem na podstawie tego porównania (na tych samych punktach backtestu),
 więc to wynik dopasowany do tego okresu, a nie niezależny test.
 
-![Kalkulator i prognoza na miesiąc](docs/prognoza.jpg)
-![Porada w jasnym motywie](docs/jasny.jpg)
 
 ## Jak to działa
 
 ```
 API NBP ──> kursy.dane ──> dane/kursy_a.csv, dane/kursy_c.csv (historia w repo)
-FRED, NBP ─> kursy.czynniki ──> dane/czynniki.csv (stopy, VIX, ropa, dolar)
+FRED, NBP ─> kursy.czynniki ──> dane/czynniki.csv (stopy, VIX, ropa, dolar, S&P 500, obligacje)
                   │
                   └─ kontrola jakości: błąd = czerwony przebieg w Actions
 kursy.budowa ──> web/public/dane/*.json (sygnał, prognozy, backtest, analizy)

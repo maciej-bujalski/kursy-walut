@@ -1,8 +1,10 @@
 """Co rusza kursem: wplyw czynnikow rynkowych na tygodniowe zmiany kursu zlotego.
 
-Uzywam zmian tygodniowych (co 5 sesji), a nie dziennych: fixing NBP jest okolo 11:45, a rynki w USA
+Uzywam zmian tygodniowych (5 sesji), a nie dziennych: fixing NBP jest okolo 11:45, a rynki w USA
 zamykaja sie wieczorem, wiec dzienne zmiany sa przesuniete w czasie i zanizaja zwiazek. Na tygodniu
-to przesuniecie jest malo istotne.
+to przesuniecie jest malo istotne. Zmiany licze kazdego dnia (okna sie nakladaja), bo przy tygodniach
+liczonych tylko co 5 sesji wynik zalezal od dnia tygodnia, od ktorego zaczyna sie siatka. Nakladanie
+okien poprawiaja bledy standardowe Neweya-Westa.
 
 To opis wspolnego ruchu (regresja), nie dowod przyczyny ani prognoza: mowi, jak kurs zwykle reagowal,
 gdy czynnik sie zmienial w tym samym tygodniu.
@@ -26,15 +28,14 @@ KROK = 5
 
 
 def zmiany(kurs: pd.Series, czynniki: dict[str, pd.Series], krok: int = KROK) -> pd.DataFrame:
-    """Zmiany co `krok` sesji, liczone wstecz od ostatniego dnia. Kurs w % (log), czynniki w swoich jednostkach."""
+    """Zmiany za `krok` sesji liczone kazdego dnia. Kurs w % (log), czynniki w swoich jednostkach."""
     daty = kurs.index
-    punkty = daty[::-1][::krok][::-1]
-    df = pd.DataFrame({"waluta": 100 * np.log(kurs.reindex(punkty)).diff()})
+    df = pd.DataFrame({"waluta": 100 * np.log(kurs).diff(krok)})
     for nazwa, (seria, przeksztalcenie, _, _) in CZYNNIKI.items():
         if seria not in czynniki:
             continue
-        v = na_dzien(czynniki[seria], daty, opoznienie_dni=1).reindex(punkty)
-        df[nazwa] = 100 * np.log(v).diff() if przeksztalcenie == "log" else v.diff()
+        v = na_dzien(czynniki[seria], daty, opoznienie_dni=1)
+        df[nazwa] = 100 * np.log(v).diff(krok) if przeksztalcenie == "log" else v.diff(krok)
     return df.dropna()
 
 
@@ -42,11 +43,14 @@ def _zmienne(df: pd.DataFrame) -> list[str]:
     return [c for c in df.columns if c != "waluta" and df[c].std() > 1e-12]
 
 
-def regresja(df: pd.DataFrame, okno: int = 156) -> dict:
-    """OLS tygodniowej zmiany kursu na zmiany czynnikow z ostatnich `okno` tygodni (domyslnie 3 lata)."""
+def regresja(df: pd.DataFrame, okno: int = 756, krok: int = KROK) -> dict:
+    """OLS tygodniowej zmiany kursu na zmiany czynnikow z ostatnich `okno` sesji (domyslnie 3 lata).
+
+    Bledy standardowe Neweya-Westa (krok - 1 opoznien), bo sasiednie okna maja wspolne dni."""
     d = df.iloc[-okno:]
     kolumny = _zmienne(d)
-    wynik = sm.OLS(d["waluta"], sm.add_constant(d[kolumny])).fit()
+    model = sm.OLS(d["waluta"], sm.add_constant(d[kolumny]))
+    wynik = model.fit(cov_type="HAC", cov_kwds={"maxlags": krok - 1}) if krok > 1 else model.fit()
     przedzial = wynik.conf_int(alpha=0.10)
     wsp = []
     for c in kolumny:
@@ -64,9 +68,11 @@ def regresja(df: pd.DataFrame, okno: int = 156) -> dict:
             "od": d.index[0].date().isoformat(), "do": d.index[-1].date().isoformat(), "wspolczynniki": wsp}
 
 
-def rozklad(df: pd.DataFrame, reg: dict, tygodnie: int = 4) -> dict:
-    """Zmiana kursu z ostatnich tygodni rozlozona na wklad czynnikow (beta * ruch czynnika) i reszte."""
-    d = df.iloc[-tygodnie:]
+def rozklad(df: pd.DataFrame, reg: dict, tygodnie: int = 4, krok: int = KROK) -> dict:
+    """Zmiana kursu z ostatnich tygodni rozlozona na wklad czynnikow (beta * ruch czynnika) i reszte.
+
+    Bierze `tygodnie` rozlacznych okien od konca (co `krok` wierszy), wiec ich suma to zmiana za caly okres."""
+    d = df.iloc[::-1].iloc[::krok].iloc[:tygodnie].iloc[::-1]
     zmiana = float(d["waluta"].sum())
     czynniki = []
     for w in reg["wspolczynniki"]:
@@ -74,20 +80,21 @@ def rozklad(df: pd.DataFrame, reg: dict, tygodnie: int = 4) -> dict:
         czynniki.append({"czynnik": w["czynnik"], "opis": w["opis"], "jednostka": w["jednostka"],
                          "ruch": round(ruch, 3), "wklad": round(w["beta"] * ruch, 3)})
     reszta = zmiana - sum(x["wklad"] for x in czynniki)
-    start = df.index[-tygodnie - 1] if len(df) > tygodnie else d.index[0]  # poczatek pierwszego tygodnia
+    i = len(df) - 1 - tygodnie * krok
+    start = df.index[i] if i >= 0 else d.index[0]  # poczatek pierwszego tygodnia
     return {"od": start.date().isoformat(), "do": d.index[-1].date().isoformat(), "tygodnie": tygodnie,
             "zmiana": round(zmiana, 3), "reszta": round(reszta, 3), "czynniki": czynniki}
 
 
-def korelacje(df: pd.DataFrame, okno_kroczace: int = 26, ile: int = 260) -> list[dict]:
-    """Korelacja zmian kursu z kazdym czynnikiem: z ostatniego roku, z 5 lat i kroczaca (pol roku)."""
+def korelacje(df: pd.DataFrame, okno_kroczace: int = 126, ile: int = 1260, co: int = 5) -> list[dict]:
+    """Korelacja zmian kursu z kazdym czynnikiem: z ostatniego roku, z 5 lat i kroczaca (pol roku, punkt co tydzien)."""
     wynik = []
     for c in _zmienne(df):
-        kroczaca = df["waluta"].rolling(okno_kroczace).corr(df[c]).dropna().iloc[-ile:]
+        kroczaca = df["waluta"].rolling(okno_kroczace).corr(df[c]).dropna().iloc[-ile:].iloc[::-1].iloc[::co].iloc[::-1]
         wynik.append({
             "czynnik": c, "opis": CZYNNIKI[c][3],
-            "rok": round(float(df["waluta"].iloc[-52:].corr(df[c].iloc[-52:])), 3),
-            "piec_lat": round(float(df["waluta"].iloc[-260:].corr(df[c].iloc[-260:])), 3),
+            "rok": round(float(df["waluta"].iloc[-252:].corr(df[c].iloc[-252:])), 3),
+            "piec_lat": round(float(df["waluta"].iloc[-1260:].corr(df[c].iloc[-1260:])), 3),
             "kroczaca": {"daty": [d.date().isoformat() for d in kroczaca.index],
                          "wartosci": [round(float(v), 3) for v in kroczaca]},
         })
@@ -96,7 +103,7 @@ def korelacje(df: pd.DataFrame, okno_kroczace: int = 26, ile: int = 260) -> list
 
 def analiza(kurs: pd.Series, czynniki: dict[str, pd.Series]) -> dict | None:
     df = zmiany(kurs, czynniki)
-    if len(df) < 60 or not _zmienne(df):
+    if len(df) < 300 or not _zmienne(df):
         return None
     reg = regresja(df)
     return {"regresja": reg, "rozklad": rozklad(df, reg), "korelacje": korelacje(df)}

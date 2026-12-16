@@ -393,7 +393,8 @@ function coRuszaKursem() {
   const r = wp.regresja;
   $("#wplyw-wniosek").textContent = zdanieRozkladu(wp.rozklad, w.kod);
   rysujWplyw();
-  $("#wplyw-model").textContent = `Regresja ${r.n} tygodniowych zmian kursu (od ${data(r.od)}). Czynniki tłumaczą ` +
+  $("#wplyw-model").textContent = `Regresja tygodniowych zmian kursu z ${r.n} sesji (od ${data(r.od)}); sąsiednie tygodnie ` +
+    `nakładają się, więc niepewność liczona jest metodą Neweya-Westa. Czynniki tłumaczą ` +
     `${procent(r.r2 * 100, 0)} tygodniowych wahań kursu ${w.kod}. Pełna kropka: wpływ istotny statystycznie (p < 0,05); ` +
     `kreska: przedział 90%. Kurs w górę oznacza słabszego złotego.`;
   if (!wp.korelacje.some((k) => k.czynnik === wybranyCzynnik)) wybranyCzynnik = r.wspolczynniki[0]?.czynnik ?? wp.korelacje[0].czynnik;
