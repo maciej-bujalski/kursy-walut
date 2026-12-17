@@ -54,27 +54,48 @@ export function zmiennoscMieszana(kurs: number[], lam = 0.94, start = 21): numbe
   });
 }
 
-// Szansa, ze kurs dojdzie do progu w ciagu h sesji, z historii: dla kazdego dnia od 2012 r. biore droge kursu
-// przez kolejne h sesji i przykladam ja do dzisiejszego kursu. Kazda dzienna zmiana jest przeskalowana
-// ze zmiennosci z jej dnia do dzisiejszej (spokojny rynek: drogi krotsze, nerwowy: dluzsze), bez sredniego trendu.
-// Wynik to odsetek drog, ktore po drodze dotknely progu, w procentach.
-export function szansaDojscia(kurs: number[], prog: number, strona: Strona, h: number): number | null {
-  const teraz = kurs.at(-1)!;
-  if (stanProgu(teraz, prog, strona).spelniony) return 100;
+// Najnizszy i najwyzszy punkt kazdej drogi kursu z historii przez h sesji (w logarytmie, wzgledem dzisiejszego kursu).
+// Kazda dzienna zmiana jest przeskalowana ze zmiennosci z jej dnia do dzisiejszej (spokojny rynek: drogi krotsze,
+// nerwowy: dluzsze) i pozbawiona sredniego trendu z calej historii.
+function ekstremaDrog(kurs: number[], h: number): { dol: Float64Array; gora: Float64Array } | null {
   if (kurs.length - 1 < h + 50) return null;
   const m = zmiennoscMieszana(kurs);
   const dzis = m.at(-1)!;
   const r = kurs.slice(1).map((v, i) => (Math.log(v / kurs[i]) / m[i]) * dzis);
   const mu = r.reduce((a, b) => a + b, 0) / r.length;
-  const bariera = Math.log(prog / teraz);
-  let trafione = 0;
   const okna = r.length - h + 1;
+  const dol = new Float64Array(okna), gora = new Float64Array(okna);
   for (let t = 0; t < okna; t++) {
-    let s = 0;
+    let s = 0, mn = Infinity, mx = -Infinity;
     for (let k = 0; k < h; k++) {
       s += r[t + k] - mu;
-      if (strona === "kupno" ? s <= bariera : s >= bariera) { trafione++; break; }
+      if (s < mn) mn = s;
+      if (s > mx) mx = s;
     }
+    dol[t] = mn;
+    gora[t] = mx;
   }
-  return Math.round((trafione / okna) * 1000) / 10;
+  return { dol, gora };
+}
+
+// Szansa, ze kurs dotknie progu w ciagu h sesji: odsetek drog z historii, ktore po drodze doszly do progu, w procentach.
+export function szansaDojscia(kurs: number[], prog: number, strona: Strona, h: number): number | null {
+  const teraz = kurs.at(-1)!;
+  if (stanProgu(teraz, prog, strona).spelniony) return 100;
+  const e = ekstremaDrog(kurs, h);
+  if (!e) return null;
+  const bariera = Math.log(prog / teraz);
+  const trafione = strona === "kupno" ? e.dol.filter((v) => v <= bariera).length : e.gora.filter((v) => v >= bariera).length;
+  return Math.round((trafione / e.dol.length) * 1000) / 10;
+}
+
+// Odwrotnie: prog, ktory kurs dotknie w ciagu h sesji z zadana szansa (w procentach). Kwantyl ekstremow drog.
+export function progDlaSzansy(kurs: number[], szansa: number, strona: Strona, h: number): number | null {
+  const e = ekstremaDrog(kurs, h);
+  if (!e) return null;
+  const p = szansa / 100;
+  const v = Array.from(strona === "kupno" ? e.dol : e.gora).sort((a, b) => a - b);
+  const q = strona === "kupno" ? p : 1 - p;  // kupno: p drog zeszlo co najmniej tak nisko; sprzedaz: weszlo tak wysoko
+  const idx = Math.min(v.length - 1, Math.max(0, Math.floor(q * (v.length - 1))));
+  return kurs.at(-1)! * Math.exp(v[idx]);
 }

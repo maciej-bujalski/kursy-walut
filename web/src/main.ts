@@ -9,7 +9,7 @@ import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent,
 import { rysuj, type Linia, type Pasmo } from "./wykres";
 import { czytajKwote, czytajMarze, przelicz, type Strona } from "./kalkulator";
 import { dodajSesje, opisSwiezosci } from "./kalendarz";
-import { czytajProgi, sprawdzProgi, stanProgu, szansaDojscia, type Progi } from "./progi";
+import { czytajProgi, sprawdzProgi, progDlaSzansy, stanProgu, szansaDojscia, type Progi } from "./progi";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 import { INSTRUKCJE, kolejnosc, platforma } from "./instalacja";
 import { ruchCzynnika, scenariusz, wniosekDecyzji, wniosekZmiennosci, wodospad, zdanieRozkladu } from "./wplyw";
@@ -381,6 +381,14 @@ function mojProg() {
   };
   if (p.kupno_ponizej) linie.push(opis(p.kupno_ponizej, "kupno"));
   if (p.sprzedaz_powyzej) linie.push(opis(p.sprzedaz_powyzej, "sprzedaz"));
+  const kurs = w.historia.kurs;
+  const k = progDlaSzansy(kurs, 50, "kupno", 21), s = progDlaSzansy(kurs, 50, "sprzedaz", 21);
+  $("#prog-podpowiedz").innerHTML = k && s
+    ? `Podpowiedź: w ciągu miesiąca kurs z szansą około 50% spadnie do <strong>${zl(k)} zł</strong>
+      <button type="button" class="przycisk przycisk-maly" data-ustaw-prog="kupno_ponizej" data-wartosc="${k.toFixed(4)}">ustaw jako próg kupna</button>
+      albo wzrośnie do <strong>${zl(s)} zł</strong>
+      <button type="button" class="przycisk przycisk-maly" data-ustaw-prog="sprzedaz_powyzej" data-wartosc="${s.toFixed(4)}">ustaw jako próg sprzedaży</button>`
+    : "";
   $("#progi-stan").innerHTML = linie.length
     ? linie.map((l) => `<li>${l}</li>`).join("")
     : `<li>Brak progu dla ${w.kod}. Kurs teraz: ${zl(w.sygnal.kurs)} zł.</li>`;
@@ -671,6 +679,10 @@ async function start() {
     wybranyCzynnik = b.dataset.czynnik!;
     document.querySelectorAll("#wybor-czynnika button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     rysujKorelacje();
+  });
+  $("#prog-podpowiedz").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-ustaw-prog]");
+    if (b) ustawProg(b.dataset.ustawProg as "kupno_ponizej" | "sprzedaz_powyzej", b.dataset.wartosc!.replace(".", ","));
   });
   $("#scenariusz-suwaki").addEventListener("input", liczScenariusz);
   $("#scenariusz-suwaki").addEventListener("click", (e) => {

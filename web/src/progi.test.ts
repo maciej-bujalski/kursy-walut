@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { czytajProgi, sprawdzProgi, stanProgu, szansaDojscia, zmiennoscMieszana } from "./progi";
+import { czytajProgi, sprawdzProgi, progDlaSzansy, stanProgu, szansaDojscia, zmiennoscMieszana } from "./progi";
 
 describe("własne progi kursu", () => {
   it("kurs poniżej progu kupna daje komunikat", () => {
@@ -58,5 +58,27 @@ describe("zmiennoscMieszana", () => {
     expect(m.length).toBe(80);
     [[0, 0.00867749], [21, 0.00870767], [50, 0.00879376], [79, 0.00849885]].forEach(([i, v]) =>
       expect(m[i]).toBeCloseTo(v, 7));
+  });
+});
+
+describe("progDlaSzansy", () => {
+  const losowy: number[] = [4];
+  let z = 11;
+  for (let i = 0; i < 1500; i++) { z = (z * 16807) % 2147483647; losowy.push(losowy[i] * Math.exp((z / 2147483647 - 0.5) * 0.01)); }
+  it("jest odwrotnoscia szansyDojscia", () => {
+    for (const strona of ["kupno", "sprzedaz"] as const) {
+      const prog = progDlaSzansy(losowy, 50, strona, 21)!;
+      expect(Math.abs(szansaDojscia(losowy, prog, strona, 21)! - 50)).toBeLessThan(1);
+    }
+  });
+  it("kupno ponizej kursu, sprzedaz powyzej, wieksza pewnosc = blizej kursu", () => {
+    const teraz = losowy.at(-1)!;
+    const k50 = progDlaSzansy(losowy, 50, "kupno", 21)!, k80 = progDlaSzansy(losowy, 80, "kupno", 21)!;
+    expect(k50).toBeLessThan(teraz);
+    expect(k80).toBeGreaterThan(k50);
+    expect(progDlaSzansy(losowy, 50, "sprzedaz", 21)!).toBeGreaterThan(teraz);
+  });
+  it("za krotka historia daje null", () => {
+    expect(progDlaSzansy(losowy.slice(0, 30), 50, "kupno", 21)).toBeNull();
   });
 });

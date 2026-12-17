@@ -185,6 +185,9 @@ Bez skalowania zmiennością szansa była nieco zawyżona (EUR na miesiąc: 31% 
 od stanu rynku: 31% zarówno w spokojnych okresach (faktycznie 21%), jak i w nerwowych (faktycznie 39%).
 Po skalowaniu: 25% przy 21% w spokojnych i 36% przy 39% w nerwowych.
 
+Działa to też w drugą stronę: nad progami jest podpowiedź, do jakiego kursu w ciągu miesiąca kurs dojdzie z szansą
+około 50% (kwantyl najniższych albo najwyższych punktów tych samych dróg), z przyciskiem, który wpisuje go jako próg.
+
 Nagłówek mówi, kiedy będą następne kursy, i ostrzega, gdy w danych brakuje sesji (np. aplikacja otwarta offline).
 Kalendarz sesji NBP pomija weekendy i polskie święta, także ruchome (Wielkanoc liczona algorytmem Meeusa) i Wigilię
 od 2025 r. ([`kalendarz.ts`](web/src/kalendarz.ts)).

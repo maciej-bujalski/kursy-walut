@@ -284,3 +284,6 @@ summary { cursor: pointer; font-weight: 500; }
 .kontrole .stan { min-width: 74px; text-align: center; }
 .szansa-progu { display: block; color: var(--przygaszony); margin-top: 2px; }
 .szansa-progu strong { color: var(--tekst); font-weight: 600; }
+.podpowiedz-progu { font-size: 14px; color: var(--przygaszony); line-height: 1.9; }
+.podpowiedz-progu strong { color: var(--tekst); }
+.przycisk-maly { font-size: 12px; padding: 2px 10px; margin: 0 4px; }
