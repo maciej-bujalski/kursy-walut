@@ -27,6 +27,9 @@ def test_buduje_indeks_i_plik_waluty(tmp_path):
     indeks = json.loads((wyjscie / "index.json").read_text())
     assert indeks["aktualizacja"] == "2026-12-11"
     assert indeks["waluty"][0]["kod"] == "EUR"
+    sd = indeks["stan_danych"]
+    assert sd["zrodla"][0]["klucz"] == "A" and sd["zrodla"][0]["status"] == "aktualne"
+    assert all(k["wynik"] for k in sd["kontrole"])
     eur = json.loads((wyjscie / "EUR.json").read_text())
     assert len(eur["historia"]["daty"]) == len(eur["historia"]["kurs"]) == 1800
     assert eur["sygnal"]["ocena"] in {"nisko", "raczej_nisko", "przecietnie", "raczej_wysoko", "wysoko"}

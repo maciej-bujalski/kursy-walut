@@ -274,3 +274,11 @@ summary { cursor: pointer; font-weight: 500; }
   .suwak { grid-template-columns: 1fr 96px; }
   .suwak input { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* skad sa dane: stan zrodel i kontrole jakosci */
+.stan { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.stan-ok { color: var(--kupno); }
+.stan-zle { color: var(--sprzedaz); }
+.kontrole { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.kontrole li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.kontrole .stan { min-width: 74px; text-align: center; }

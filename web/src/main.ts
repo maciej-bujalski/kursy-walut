@@ -13,6 +13,7 @@ import { czytajProgi, sprawdzProgi, stanProgu, type Progi } from "./progi";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 import { INSTRUKCJE, kolejnosc, platforma } from "./instalacja";
 import { ruchCzynnika, scenariusz, wniosekDecyzji, wniosekZmiennosci, wodospad, zdanieRozkladu } from "./wplyw";
+import { opisOpoznienia, wniosekStanuDanych } from "./stanDanych";
 import { svgDecyzji, svgEfekty, svgKalibracji, svgRozkladu, svgWodospad } from "./svg";
 
 type Widok = "krotko" | "dlugo";
@@ -507,6 +508,29 @@ function rysujZmiennosc() {
   }
 }
 
+function stanDanych() {
+  const sd = stan.indeks!.stan_danych;
+  const sekcja = $("#zrodla");
+  sekcja.hidden = !sd;
+  if (!sd) return;
+  $("#zrodla-wniosek").textContent = wniosekStanuDanych(sd);
+  $("#zrodla-tabela").innerHTML = `<thead><tr><th>Dane</th><th>Źródło</th><th>Od roku</th><th>Ostatnia obserwacja</th>
+      <th>Opóźnienie</th><th>Stan</th></tr></thead>
+    <tbody>${sd.zrodla.map((z) => `<tr><td>${z.opis}</td><td>${z.wydawca}</td><td class="liczba">${z.od.slice(0, 4)}</td>
+      <td class="liczba">${data(z.ostatnia)}</td><td>${opisOpoznienia(z.opoznienie)}</td>
+      <td><span class="stan stan-${z.status === "opóźnione" ? "zle" : "ok"}">${z.status}</span></td></tr>`).join("")}</tbody>`;
+  $("#kontrole").innerHTML = sd.kontrole.map((k) =>
+    `<li class="${k.wynik ? "ok" : "zle"}"><span class="stan stan-${k.wynik ? "ok" : "zle"}">${k.wynik ? "zaliczona" : "problem"}</span>
+      ${k.opis}${k.szczegoly ? ` <span class="przygaszony">(${k.szczegoly})</span>` : ""}</li>`).join("");
+}
+
+function rekordowyRuch() {
+  const r = stan.indeks!.stan_danych?.ruchy.find((x) => x.waluta === stan.waluta!.kod);
+  $("#zrodla-ruch").textContent = r
+    ? `Największa dzienna zmiana kursu ${stan.waluta!.kod} od 2012 roku: ${procent(r.zmiana, 2, true)} w dniu ${data(r.data)}. Kontrola skoku zatrzymuje dane przy zmianie powyżej 5%.`
+    : "";
+}
+
 async function wybierz(kod: string) {
   try {
     stan.waluta = await pobierz<Waluta>(`${kod}.json`);
@@ -527,6 +551,7 @@ async function wybierz(kod: string) {
   coRuszaKursem();
   decyzjeStop();
   zmiennoscRynku();
+  rekordowyRuch();
   prognozy();
   backtest();
   analizy();
@@ -668,6 +693,7 @@ async function start() {
     $("#aktualizacja").textContent = o.tekst;
     $("#aktualizacja").classList.toggle("ostrzezenie", o.ostrzezenie);
     alertyProgow();
+    stanDanych();
     const zAdresu = location.hash.slice(1).toUpperCase();
     await wybierz(stan.indeks.waluty.some((w) => w.kod === zAdresu) ? zAdresu : stan.indeks.waluty[0].kod);
   } catch {

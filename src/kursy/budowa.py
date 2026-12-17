@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from kursy import analiza, cechy, czynniki, czynnikowe, dane, dziennik, modele, monitoring, porada, sygnal, wplyw, wydarzenia, zmiennosc
+from kursy import analiza, cechy, czynniki, czynnikowe, dane, dziennik, modele, monitoring, porada, sygnal, stan_danych, wplyw, wydarzenia, zmiennosc
 from kursy.konfiguracja import HORYZONTY, WALUTY
 
 START_BACKTESTU = "2020-01-01"  # okres oceny: od 2020 (pandemia, wojna, inflacja: rozne rezimy rynku)
@@ -168,6 +168,7 @@ def zbuduj(katalog_danych: Path, wyjscie: Path, waluty: dict[str, str] = WALUTY,
         "waluty": lista,
         "horyzonty": {str(h): e for h, e in HORYZONTY.items()},
         "modele": NAZWY_MODELI,
+        "stan_danych": stan_danych.analiza(a, c, cz, list(waluty)),  # swiezosc zrodel i kontrole jakosci
     }
     (wyjscie / "index.json").write_text(json.dumps(indeks, ensure_ascii=False, indent=1))
 

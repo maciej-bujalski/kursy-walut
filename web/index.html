@@ -55,6 +55,7 @@
       <a href="#dziennik-sekcja">Dziennik porad</a>
       <a href="#trafnosc">Jak dobre są prognozy</a>
       <a href="#historia">Dane historyczne</a>
+      <a href="#zrodla">Skąd są dane</a>
       <a href="#instalacja">Na innych urządzeniach</a>
     </nav>
     <main id="tresc">
@@ -196,6 +197,20 @@
       <h3 class="podtytul">Kupno i sprzedaż w kantorze NBP w ostatnim roku</h3>
       <div id="wykres-c" class="wykres"></div>
       <div id="analizy" class="analizy"></div>
+    </section>
+
+    <section class="sekcja" id="zrodla" aria-labelledby="t-zrodla">
+      <h2 id="t-zrodla">Skąd są dane</h2>
+      <p id="zrodla-wniosek" class="wniosek"></p>
+      <div class="przewijana"><table id="zrodla-tabela" class="tabela"></table></div>
+      <h3 class="podtytul">Kontrole jakości danych</h3>
+      <ul id="kontrole" class="kontrole"></ul>
+      <p id="zrodla-ruch" class="male"></p>
+      <p class="male">Opóźnienie liczę w dniach roboczych od ostatniego kursu NBP. Dane z USA dochodzą dzień lub dwa później,
+        bo rynki zamykają się po fixingu NBP, a kurs euro do dolara FRED publikuje raz w tygodniu, w poniedziałek.
+        Stopy procentowe NBP zmieniają się tylko przy decyzjach RPP, więc ich data to ostatnia zmiana.
+        Kontrole duplikatów, wartości, skoków i przerw działają też przy pobieraniu i zatrzymują automatyczną aktualizację, zanim błędne dane trafią do prognoz; prawdziwe zdarzenia rynkowe,
+        jak uwolnienie franka w 2015 r., są wpisane jako wyjątki.</p>
     </section>
 
     <section class="sekcja instalacja" id="instalacja" aria-labelledby="t-instalacja">

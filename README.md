@@ -326,6 +326,15 @@ Do tego tabele analiz z aplikacji w układzie długim: `czynniki_efekty.csv`, `c
 `decyzje.csv`, `decyzje_sciezki.csv`, `zmiennosc.csv` i `kalibracja.csv`.
 Instrukcja raportu, miary DAX i motywy: [`powerbi/`](powerbi/INSTRUKCJA.md).
 
+## Stan danych
+
+Sekcja „Skąd są dane” pokazuje dla każdego z 11 źródeł (NBP i FRED) datę ostatniej obserwacji i opóźnienie
+w dniach roboczych względem ostatniego kursu NBP, z dozwolonym progiem dla każdego źródła. Dane z USA dochodzą
+dzień lub dwa później, a kurs euro do dolara (DEXUSEU) FRED publikuje raz w tygodniu, więc ma próg 7 dni.
+Pod tabelą jest 6 kontroli jakości: duplikaty, kursy dodatnie, kupno niższe niż sprzedaż, dzienne skoki do 5%,
+przerwy do 10 dni i te same dni w tabelach A i C. Pierwsze pięć zatrzymuje też automatyczną aktualizację.
+Moduł: `src/kursy/stan_danych.py`, wynik w `index.json` (`stan_danych`).
+
 ## Dane
 
 Kursy średnie (tabela A) i kupna/sprzedaży (tabela C) z [API NBP](https://api.nbp.pl). Historia od 2 stycznia 2012 r.

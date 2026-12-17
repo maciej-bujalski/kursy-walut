@@ -8,6 +8,18 @@ export interface Indeks {
   waluty: { kod: string; nazwa: string; kurs: number; zmiana: number; ocena: Ocena; pozycja: number }[];
   horyzonty: Record<string, string>;
   modele: Record<string, string>;
+  stan_danych?: StanDanych;
+}
+
+export interface ZrodloDanych {
+  klucz: string; opis: string; wydawca: string; od: string; ostatnia: string; wierszy: number;
+  opoznienie: number | null; dozwolone: number | null; status: "aktualne" | "opóźnione" | "przy zmianach";
+}
+export interface KontrolaDanych { kontrola: string; opis: string; wynik: boolean; szczegoly: string }
+export interface StanDanych {
+  zrodla: ZrodloDanych[];
+  kontrole: KontrolaDanych[];
+  ruchy: { waluta: string; data: string; zmiana: number }[];
 }
 
 export interface Okno { percentyl: number; srednia: number; min: number; max: number; odchylenie: number }
