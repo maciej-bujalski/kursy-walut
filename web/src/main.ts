@@ -9,7 +9,7 @@ import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent,
 import { rysuj, type Linia, type Pasmo } from "./wykres";
 import { czytajKwote, czytajMarze, przelicz, type Strona } from "./kalkulator";
 import { dodajSesje, opisSwiezosci } from "./kalendarz";
-import { czytajProgi, sprawdzProgi, stanProgu, type Progi } from "./progi";
+import { czytajProgi, sprawdzProgi, stanProgu, szansaDojscia, type Progi } from "./progi";
 import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 import { INSTRUKCJE, kolejnosc, platforma } from "./instalacja";
 import { ruchCzynnika, scenariusz, wniosekDecyzji, wniosekZmiennosci, wodospad, zdanieRozkladu } from "./wplyw";
@@ -355,6 +355,17 @@ function alertyProgow() {
     : `kurs jest na Twoim progu sprzedaży (${zl(x.prog)} zł) lub wyżej`}.</p>`).join("");
 }
 
+const HORYZONTY_PROGU: [number, string][] = [[5, "w tydzień"], [21, "w miesiąc"], [63, "w 3 miesiące"]];
+
+function szanse(prog: number, strona: Strona): string {
+  const kurs = stan.waluta!.historia.kurs;
+  const p = HORYZONTY_PROGU.map(([h, opis]) => [szansaDojscia(kurs, prog, strona, h), opis] as const)
+    .filter(([v]) => v != null);
+  if (!p.length) return "";
+  return ` <span class="szansa-progu">Szansa, że kurs dotknie progu: ${p.map(([v, opis]) =>
+    `${opis} <strong>${v! < 1 ? "poniżej 1%" : procent(v!, 0)}</strong>`).join(", ")}.</span>`;
+}
+
 function mojProg() {
   const w = stan.waluta!;
   const p = progi[w.kod] ?? { kupno_ponizej: null, sprzedaz_powyzej: null };
@@ -366,7 +377,7 @@ function mojProg() {
     const co = strona === "kupno" ? "Kupno" : "Sprzedaż";
     return s.spelniony
       ? `${co}: kurs ${zl(w.sygnal.kurs)} zł jest już na progu ${zl(prog)} zł ${strona === "kupno" ? "lub niżej" : "lub wyżej"}.`
-      : `${co}: do progu ${zl(prog)} zł kurs musi ${strona === "kupno" ? "spaść" : "wzrosnąć"} o ${procent(Math.abs(s.brakuje), 2)}.`;
+      : `${co}: do progu ${zl(prog)} zł kurs musi ${strona === "kupno" ? "spaść" : "wzrosnąć"} o ${procent(Math.abs(s.brakuje), 2)}.${szanse(prog, strona)}`;
   };
   if (p.kupno_ponizej) linie.push(opis(p.kupno_ponizej, "kupno"));
   if (p.sprzedaz_powyzej) linie.push(opis(p.sprzedaz_powyzej, "sprzedaz"));

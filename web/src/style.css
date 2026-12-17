@@ -282,3 +282,5 @@ summary { cursor: pointer; font-weight: 500; }
 .kontrole { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; font-size: 14px; }
 .kontrole li { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .kontrole .stan { min-width: 74px; text-align: center; }
+.szansa-progu { display: block; color: var(--przygaszony); margin-top: 2px; }
+.szansa-progu strong { color: var(--tekst); font-weight: 600; }

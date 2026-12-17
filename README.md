@@ -169,6 +169,22 @@ Bez żadnej konfiguracji działają **progi w aplikacji** (sekcja „Mój próg 
 kupić albo sprzedać, a aplikacja przy otwarciu pokazuje, ile brakuje, i komunikat na górze, gdy kurs dojdzie do progu.
 Progi zapisują się w przeglądarce, osobno na każdym urządzeniu.
 
+Przy każdym progu aplikacja podaje **szansę, że kurs go dotknie** w tydzień, miesiąc i 3 miesiące
+([`progi.ts`](web/src/progi.ts)). Każdą drogę kursu z historii od 2012 r. przykłada do dzisiejszego kursu,
+po przeskalowaniu do dzisiejszej zmienności (ta sama zmienność mieszana co w sekcji „Zmienność rynku”), bez średniego trendu.
+Sprawdzenie od grudnia 2017 r., co tydzień, progi 0,5–3% poniżej i powyżej kursu, tylko z danych sprzed danego dnia
+(`uv run python -m kursy.szansa_progu`):
+
+| Horyzont | EUR: przewidywana | EUR: faktyczna | USD: przewidywana | USD: faktyczna |
+|---|---|---|---|---|
+| tydzień | 9,9% | 9,8% | 22,5% | 22,9% |
+| miesiąc | 28,3% | 27,4% | 48,9% | 48,9% |
+| 3 miesiące | 46,9% | 46,1% | 66,2% | 67,6% |
+
+Bez skalowania zmiennością szansa była nieco zawyżona (EUR na miesiąc: 31% przy faktycznych 27%) i nie zależała
+od stanu rynku: 31% zarówno w spokojnych okresach (faktycznie 21%), jak i w nerwowych (faktycznie 39%).
+Po skalowaniu: 25% przy 21% w spokojnych i 36% przy 39% w nerwowych.
+
 Nagłówek mówi, kiedy będą następne kursy, i ostrzega, gdy w danych brakuje sesji (np. aplikacja otwarta offline).
 Kalendarz sesji NBP pomija weekendy i polskie święta, także ruchome (Wielkanoc liczona algorytmem Meeusa) i Wigilię
 od 2025 r. ([`kalendarz.ts`](web/src/kalendarz.ts)).
