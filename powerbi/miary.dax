@@ -69,6 +69,30 @@ Pokrycie 95% =
 Liczba prognoz =
     COUNTROWS ( backtest_prognozy )
 
+// ---------- Analizy: czynniki, decyzje, zmiennosc ----------
+
+R2 czynnikow =
+    MAX ( czynniki_efekty[r2] )
+// Jaka czesc tygodniowych zmian kursu opisuja czynniki rynkowe. Format: 0%
+
+Zmiana kursu 4 tyg % =
+    SUM ( czynniki_rozklad[wklad_proc] )
+// Suma wkladow czynnikow i reszty = cala zmiana kursu z okresu
+
+Zmiennosc teraz % =
+    VAR ostatnia = MAX ( zmiennosc[data] )
+    RETURN CALCULATE ( MAX ( zmiennosc[zmiennosc_roczna_proc] ), zmiennosc[data] = ostatnia )
+
+Zmiennosc mediana % =
+    MEDIAN ( zmiennosc[zmiennosc_roczna_proc] )
+
+Odchylenie od celu 80 pkt =
+    AVERAGE ( kalibracja[pokrycie_proc] ) - 80
+// Formatowanie warunkowe: im blizej 0, tym lepiej skalibrowany przedzial
+
+Decyzje istotne =
+    CALCULATE ( COUNTROWS ( decyzje ), decyzje[p_po] < 0.1 )
+
 // ---------- Kolumna obliczeniowa w backtest_prognozy (Nowa kolumna) ----------
 
 data_docelowa =

@@ -1,0 +1,13 @@
+﻿waluta;od;do;czynnik;opis;ruch;wklad_proc
+EUR;2026-11-18;2026-12-16;sp500;Akcje w USA (S&P 500);-6,284;0,395
+EUR;2026-11-18;2026-12-16;vix;Strach na rynkach (VIX);-0,06;-0,002
+EUR;2026-11-18;2026-12-16;eurusd;Euro wobec dolara;-2,073;0,173
+EUR;2026-11-18;2026-12-16;ropa;Ropa Brent;-10,915;-0,041
+EUR;2026-11-18;2026-12-16;obligacje;Rentowność obligacji USA;-0,26;-0,033
+EUR;2026-11-18;2026-12-16;reszta;Pozostałe (nie wyjaśnione czynnikami);;0,833
+USD;2026-11-18;2026-12-16;eurusd;Euro wobec dolara;-2,073;2,017
+USD;2026-11-18;2026-12-16;sp500;Akcje w USA (S&P 500);-6,284;0,578
+USD;2026-11-18;2026-12-16;vix;Strach na rynkach (VIX);-0,06;-0,001
+USD;2026-11-18;2026-12-16;ropa;Ropa Brent;-10,915;-0,06
+USD;2026-11-18;2026-12-16;obligacje;Rentowność obligacji USA;-0,26;-0,041
+USD;2026-11-18;2026-12-16;reszta;Pozostałe (nie wyjaśnione czynnikami);;1,173

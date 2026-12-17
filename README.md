@@ -322,6 +322,8 @@ Aplikacja sama rozpoznaje urządzenie i pokazuje właściwą instrukcję na gór
 `uv run python -m kursy.eksport` zapisuje do `eksport/` (średnik, przecinek dziesiętny, UTF-8):
 `kursy.csv` (kurs średni, kupno, sprzedaż, marża dziennie), `sygnal.csv`, `prognozy.csv`, `backtest.csv`
 (metryki) i `backtest_prognozy.csv` (każda prognoza z backtestu z rzeczywistym kursem, do wykresu „prognoza a rzeczywistość”).
+Do tego tabele analiz z aplikacji w układzie długim: `czynniki_efekty.csv`, `czynniki_rozklad.csv`, `korelacje.csv`,
+`decyzje.csv`, `decyzje_sciezki.csv`, `zmiennosc.csv` i `kalibracja.csv`.
 Instrukcja raportu, miary DAX i motywy: [`powerbi/`](powerbi/INSTRUKCJA.md).
 
 ## Dane

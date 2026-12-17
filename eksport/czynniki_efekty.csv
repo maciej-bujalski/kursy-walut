@@ -1,0 +1,11 @@
+﻿waluta;czynnik;opis;jednostka;beta;ruch_1sd;efekt_proc;efekt_od;efekt_do;p;r2;korelacja_rok;korelacja_5lat
+EUR;sp500;Akcje w USA (S&P 500);%;-0,0629;2,028;-0,128;-0,2;-0,055;0,0038;0,203;-0,368;-0,288
+EUR;vix;Strach na rynkach (VIX);pkt;0,0276;3,781;0,104;-0,001;0,21;0,1033;0,203;0,363;0,333
+EUR;eurusd;Euro wobec dolara;%;-0,0833;0,912;-0,076;-0,138;-0,014;0,0426;0,203;-0,428;-0,324
+EUR;ropa;Ropa Brent;%;0,0038;6,402;0,024;-0,023;0,072;0,4025;0,203;0,214;0,127
+EUR;obligacje;Rentowność obligacji USA;pkt proc.;0,1272;0,114;0,014;-0,042;0,071;0,6757;0,203;-0,006;0,007
+USD;eurusd;Euro wobec dolara;%;-0,9731;0,912;-0,887;-0,946;-0,828;0,0;0,671;-0,82;-0,789
+USD;sp500;Akcje w USA (S&P 500);%;-0,092;2,028;-0,187;-0,281;-0,092;0,0012;0,671;-0,377;-0,368
+USD;vix;Strach na rynkach (VIX);pkt;0,0137;3,781;0,052;-0,06;0,164;0,4443;0,671;0,322;0,303
+USD;ropa;Ropa Brent;%;0,0055;6,402;0,035;-0,023;0,093;0,3209;0,671;0,219;0,113
+USD;obligacje;Rentowność obligacji USA;pkt proc.;0,1593;0,114;0,018;-0,036;0,072;0,5809;0,671;0,238;0,229
