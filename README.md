@@ -5,7 +5,7 @@ Aplikacja, która codziennie pobiera kursy z Narodowego Banku Polskiego i odpowi
 1. **Czy dzisiejszy kurs jest wysoko czy nisko** na tle ostatnich 30, 90 i 365 dni?
 2. **Gdzie kurs może być za tydzień, miesiąc, rok**, z uczciwym przedziałem niepewności i oceną, ile prognozy były warte w przeszłości.
 
-Działa w przeglądarce i jako aplikacja z ikoną na iPhonie, iPadzie i Macu (PWA), także bez internetu.
+Działa w przeglądarce i jako aplikacja z ikoną na iPhonie, iPadzie, Macu, Windowsie i Androidzie (PWA), także bez internetu.
 Nie ma serwera: dane i prognozy liczy co dzień GitHub Actions, a strona leży na GitHub Pages.
 
 **Aplikacja:** https://maciej-bujalski.github.io/kursy-walut/
@@ -31,6 +31,15 @@ EUR i USD względem złotego.
 Kolejną walutę dodaje się w [`src/kursy/konfiguracja.py`](src/kursy/konfiguracja.py) i stopę jej banku centralnego
 w [`src/kursy/czynniki.py`](src/kursy/czynniki.py).
 
+## Przegląd kursu
+
+Pierwsza sekcja po poradzie: duży wykres kursu średniego z wypełnionym polem pod linią, za miesiąc, 3 miesiące,
+pół roku, rok, 5 lat albo od 2012 r., z kursem z danego dnia po najechaniu albo dotknięciu. Pod nim liczby okresu: zmiana, najniższy i najwyższy kurs z datami,
+średnia, położenie dzisiejszego kursu, dni wzrostu i spadku, największy dzienny ruch, zmienność w skali roku.
+Obok ostatnie 10 sesji z kupnem i sprzedażą i 12 miesięcy (średnia, zakres, zmiana). Funkcje: [`przeglad.ts`](web/src/przeglad.ts).
+
+<img src="docs/przeglad.jpg" width="320" alt="Przegląd kursu na telefonie">
+
 ## Porada na dziś
 
 Dla kupującego i sprzedającego aplikacja łączy dwa głosy: położenie kursu na tle ostatnich miesięcy i kierunek
@@ -38,6 +47,25 @@ z modelu czynnikowego na miesiąc. Oba za wymianą: „Teraz to dobry moment na 
 jeden: „Raczej teraz” / „Raczej wstrzymaj się”; sprzeczne: „Bez pośpiechu: wymień część teraz, resztę później”.
 Pod poradą są powody, wynik podpowiedzi w przeszłości, zakres, w którym kurs zwykle jest za miesiąc,
 i sekcja „Co mówi rynek” (najsilniejsze czynniki opisane zdaniami).
+
+
+## Wskaźnik „kiedy wymieniać”
+
+Dla każdego okresu (30, 90, 365 dni) liczony jest percentyl: w ilu sesjach kurs był niższy niż dziś.
+Średnia ważona (90 dni liczy się podwójnie) daje położenie 0–100 i jedną z pięciu ocen: od „nisko” do „wysoko”.
+Aplikacja opisuje to z obu stron: kupujący walutę płaci dziś drożej lub taniej niż zwykle, sprzedający dostaje więcej lub mniej.
+
+Czy czekanie na „nisko” pomagało? Scenariusz: trzeba kupić walutę w ciągu 21 sesji; strategia kupuje pierwszego
+dnia z percentylem 90-dniowym ≤ 20, a jeśli taki dzień nie nadejdzie, ostatniego dnia. Porównanie z zakupem od razu,
+1736 okien od 2020 r.:
+
+| Waluta | Średnia różnica kursu | Okna, w których strategia była lepsza |
+|---|---|---|
+| EUR | −0,08% | 47% |
+| USD | −0,03% | 44% |
+
+Średnio wychodzi minimalnie taniej, ale różnice to ułamki procenta, mniejsze niż marża kantoru NBP (ok. 2%),
+a strategia częściej przegrywa lub remisuje, niż wygrywa. Wskaźnik opisuje więc położenie kursu, a nie przewiduje jego ruchu.
 
 
 ## Co rusza kursem
@@ -126,93 +154,6 @@ Prognozy zostają więc na przedziale stałym. Od 16 grudnia 2026 r. monitoring 
 
 ![Zmienność rynku i kalibracja przedziałów](docs/zmiennosc.jpg)
 
-## Ile to kosztuje
-
-Kalkulator: wpisujesz kwotę w walucie i stronę (kupuję albo sprzedaję). Dziś liczy po kursie sprzedaży albo kupna
-z tabeli C NBP, a za miesiąc pokazuje zakres 80% i środek prognozy, przesunięte o tę samą zmianę co kurs średni.
-Do tego zdanie, ile w typowym najgorszym i najlepszym scenariuszu daje czekanie. Można wpisać marżę swojego kantoru
-(o ile procent jego kurs jest gorszy od średniego NBP); puste pole oznacza kurs z tabeli C. Kwota, strona i marża zapamiętują się na urządzeniu.
-
-**Plan w 4 częściach** (co tydzień) z wynikiem na historii od 2020 r. (1741 przypadków): wymiana całej kwoty jednego dnia
-w 5% najgorszych przypadków wychodziła o tyle gorzej od średniego kursu z tych 16 sesji, a w 4 częściach o tyle:
-
-| Waluta | Strona | Jednego dnia | W 4 częściach |
-|---|---|---|---|
-| EUR | kupno | 1,21% | 0,24% |
-| EUR | sprzedaż | 1,25% | 0,23% |
-| USD | kupno | 2,40% | 0,41% |
-| USD | sprzedaż | 2,45% | 0,42% |
-
-Średnio obie metody wychodzą tak samo (różnica do 0,03%): części nie poprawiają kursu, tylko chronią przed złym dniem.
-
-![Kalkulator z marżą i plan w częściach](docs/koszt.jpg)
-
-## Dziennik porad i powiadomienia
-
-Przy każdej budowie porada dla kupującego i sprzedającego trafia do `dane/dziennik_porad.csv` razem z kursem.
-Po 21 sesjach jest rozliczana: „wstrzymaj się” jest trafne, gdy kupującemu kurs potem spadł (sprzedającemu wzrósł),
-„teraz” odwrotnie, a „wymień część teraz” nie jest oceniane. Aplikacja pokazuje bilans trafnych porad i ostatnie wpisy.
-Dziennik prowadzony jest od 11 grudnia 2026 r., więc pierwsze rozliczenia pojawią się w połowie stycznia 2027 r.
-
-Powiadomienia: po budowie [`kursy.powiadomienia`](src/kursy/powiadomienia.py) porównuje dwa ostatnie dni dziennika
-i wysyła wiadomość przez [ntfy](https://ntfy.sh), gdy porada się zmieniła albo kurs przekroczył próg z [`alerty.json`](alerty.json)
-(np. `"kupno_ponizej": 4.40`). Wiadomość idzie raz na dzień danych. Temat ntfy jest w sekrecie repozytorium `NTFY_TEMAT`;
-bez sekretu krok niczego nie wysyła.
-
-**Monitoring prognoz na żywo** ([`kursy.monitoring`](src/kursy/monitoring.py)): prognozy na dzień, tydzień i miesiąc
-trafiają codziennie do `dane/dziennik_prognoz.csv`, zanim znany jest wynik. Po upływie horyzontu aplikacja pokazuje,
-jak często kurs zmieścił się w przedziale 80% i 95% (obok pokrycia z backtestu) oraz średni błąd modelu i prognozy naiwnej.
-Backtest liczony jest na historii, którą znał autor modelu; ten dziennik sprawdza model na danych naprawdę nowych.
-Prowadzony od 15 grudnia 2026 r.
-
-Bez żadnej konfiguracji działają **progi w aplikacji** (sekcja „Mój próg kursu”): wpisujesz kurs, przy którym chcesz
-kupić albo sprzedać, a aplikacja przy otwarciu pokazuje, ile brakuje, i komunikat na górze, gdy kurs dojdzie do progu.
-Progi zapisują się w przeglądarce, osobno na każdym urządzeniu.
-
-Przy każdym progu aplikacja podaje **szansę, że kurs go dotknie** w tydzień, miesiąc i 3 miesiące
-([`progi.ts`](web/src/progi.ts)). Każdą drogę kursu z historii od 2012 r. przykłada do dzisiejszego kursu,
-po przeskalowaniu do dzisiejszej zmienności (ta sama zmienność mieszana co w sekcji „Zmienność rynku”), bez średniego trendu.
-Sprawdzenie od grudnia 2017 r., co tydzień, progi 0,5–3% poniżej i powyżej kursu, tylko z danych sprzed danego dnia
-(`uv run python -m kursy.szansa_progu`):
-
-| Horyzont | EUR: przewidywana | EUR: faktyczna | USD: przewidywana | USD: faktyczna |
-|---|---|---|---|---|
-| tydzień | 9,9% | 9,8% | 22,5% | 22,9% |
-| miesiąc | 28,3% | 27,4% | 48,9% | 48,9% |
-| 3 miesiące | 46,9% | 46,1% | 66,2% | 67,6% |
-
-Bez skalowania zmiennością szansa była nieco zawyżona (EUR na miesiąc: 31% przy faktycznych 27%) i nie zależała
-od stanu rynku: 31% zarówno w spokojnych okresach (faktycznie 21%), jak i w nerwowych (faktycznie 39%).
-Po skalowaniu: 25% przy 21% w spokojnych i 36% przy 39% w nerwowych.
-
-Działa to też w drugą stronę: nad progami jest podpowiedź, do jakiego kursu w ciągu miesiąca kurs dojdzie z szansą
-około 50% (kwantyl najniższych albo najwyższych punktów tych samych dróg), z przyciskiem, który wpisuje go jako próg.
-
-<img src="docs/prog.jpg" width="320" alt="Mój próg kursu z szansą dotknięcia progu i podpowiedzią, na telefonie">
-
-Nagłówek mówi, kiedy będą następne kursy, i ostrzega, gdy w danych brakuje sesji (np. aplikacja otwarta offline).
-Kalendarz sesji NBP pomija weekendy i polskie święta, także ruchome (Wielkanoc liczona algorytmem Meeusa) i Wigilię
-od 2025 r. ([`kalendarz.ts`](web/src/kalendarz.ts)).
-
-## Wskaźnik „kiedy wymieniać”
-
-Dla każdego okresu (30, 90, 365 dni) liczony jest percentyl: w ilu sesjach kurs był niższy niż dziś.
-Średnia ważona (90 dni liczy się podwójnie) daje położenie 0–100 i jedną z pięciu ocen: od „nisko” do „wysoko”.
-Aplikacja opisuje to z obu stron: kupujący walutę płaci dziś drożej lub taniej niż zwykle, sprzedający dostaje więcej lub mniej.
-
-Czy czekanie na „nisko” pomagało? Scenariusz: trzeba kupić walutę w ciągu 21 sesji; strategia kupuje pierwszego
-dnia z percentylem 90-dniowym ≤ 20, a jeśli taki dzień nie nadejdzie, ostatniego dnia. Porównanie z zakupem od razu,
-1736 okien od 2020 r.:
-
-| Waluta | Średnia różnica kursu | Okna, w których strategia była lepsza |
-|---|---|---|
-| EUR | −0,08% | 47% |
-| USD | −0,03% | 44% |
-
-Średnio wychodzi minimalnie taniej, ale różnice to ułamki procenta, mniejsze niż marża kantoru NBP (ok. 2%),
-a strategia częściej przegrywa lub remisuje, niż wygrywa. Wskaźnik opisuje więc położenie kursu, a nie przewiduje jego ruchu.
-
-
 ## Prognozy i backtest
 
 Modele (wszystkie na logarytmie kursu):
@@ -288,87 +229,73 @@ i dla roku dawała 65% zamiast 80% (liczone wtedy dla sześciu walut); całą hi
 więc to wynik dopasowany do tego okresu, a nie niezależny test.
 
 
-## Jak to działa
+## Ile to kosztuje
 
-```
-API NBP ──> kursy.dane ──> dane/kursy_a.csv, dane/kursy_c.csv (historia w repo)
-FRED, NBP ─> kursy.czynniki ──> dane/czynniki.csv (stopy, VIX, ropa, dolar, S&P 500, obligacje)
-                  │
-                  └─ kontrola jakości: błąd = czerwony przebieg w Actions
-kursy.budowa ──> web/public/dane/*.json (sygnał, prognozy, backtest, analizy)
-             └─> dane/dziennik_porad.csv ──> kursy.powiadomienia ──> ntfy (telefon)
-web/ (Vite) ──> web/dist ──> GitHub Pages
-```
+Kalkulator: wpisujesz kwotę w walucie i stronę (kupuję albo sprzedaję). Dziś liczy po kursie sprzedaży albo kupna
+z tabeli C NBP, a za miesiąc pokazuje zakres 80% i środek prognozy, przesunięte o tę samą zmianę co kurs średni.
+Do tego zdanie, ile w typowym najgorszym i najlepszym scenariuszu daje czekanie. Można wpisać marżę swojego kantoru
+(o ile procent jego kurs jest gorszy od średniego NBP); puste pole oznacza kurs z tabeli C. Kwota, strona i marża zapamiętują się na urządzeniu.
 
-Workflow [`aktualizacja`](.github/workflows/aktualizacja.yml) uruchamia się w dni robocze po publikacji tabel NBP
-(i drugi raz po południu, gdyby NBP się spóźnił). Workflow [`testy`](.github/workflows/testy.yml) sprawdza każdy push.
+**Plan w 4 częściach** (co tydzień) z wynikiem na historii od 2020 r. (1741 przypadków): wymiana całej kwoty jednego dnia
+w 5% najgorszych przypadków wychodziła o tyle gorzej od średniego kursu z tych 16 sesji, a w 4 częściach o tyle:
 
-Service worker najpierw pyta sieć, a bez połączenia oddaje ostatnią zapisaną wersję, więc aplikacja otwiera się też offline.
-Czcionki (IBM Plex) są w paczce aplikacji, bez zapytań do zewnętrznych serwerów.
+| Waluta | Strona | Jednego dnia | W 4 częściach |
+|---|---|---|---|
+| EUR | kupno | 1,21% | 0,24% |
+| EUR | sprzedaż | 1,25% | 0,23% |
+| USD | kupno | 2,40% | 0,41% |
+| USD | sprzedaż | 2,45% | 0,42% |
 
-## Uruchomienie
+Średnio obie metody wychodzą tak samo (różnica do 0,03%): części nie poprawiają kursu, tylko chronią przed złym dniem.
 
-```bash
-uv sync
-uv run pytest                      # testy Pythona
-uv run python -m kursy.dane        # dociągnięcie nowych kursów
-uv run python -m kursy.czynniki    # stopy procentowe, VIX, ropa, dolar
-uv run python -m kursy.budowa      # prognozy, backtest, JSON dla aplikacji (ok. 4 min)
-uv run python -m kursy.eksport     # CSV do Power BI w eksport/
+![Kalkulator z marżą i plan w częściach](docs/koszt.jpg)
 
-cd web
-npm install
-npm test                           # testy aplikacji (Vitest)
-npm run dev                        # podgląd na http://localhost:5173
-```
+## Dziennik porad i powiadomienia
 
-## Instalacja jako aplikacja
+Przy każdej budowie porada dla kupującego i sprzedającego trafia do `dane/dziennik_porad.csv` razem z kursem.
+Po 21 sesjach jest rozliczana: „wstrzymaj się” jest trafne, gdy kupującemu kurs potem spadł (sprzedającemu wzrósł),
+„teraz” odwrotnie, a „wymień część teraz” nie jest oceniane. Aplikacja pokazuje bilans trafnych porad i ostatnie wpisy.
+Dziennik prowadzony jest od 11 grudnia 2026 r., więc pierwsze rozliczenia pojawią się w połowie stycznia 2027 r.
 
-Adres: https://maciej-bujalski.github.io/kursy-walut/ (na komputerze w aplikacji jest kod QR, który otwiera ją na telefonie).
+Powiadomienia: po budowie [`kursy.powiadomienia`](src/kursy/powiadomienia.py) porównuje dwa ostatnie dni dziennika
+i wysyła wiadomość przez [ntfy](https://ntfy.sh), gdy porada się zmieniła albo kurs przekroczył próg z [`alerty.json`](alerty.json)
+(np. `"kupno_ponizej": 4.40`). Wiadomość idzie raz na dzień danych. Temat ntfy jest w sekrecie repozytorium `NTFY_TEMAT`;
+bez sekretu krok niczego nie wysyła.
 
-- **iPhone, iPad:** Safari, Udostępnij, „Do ekranu początkowego”.
-- **Mac:** Safari, Plik, „Dodaj do Docka”; w Chrome ikona instalacji w pasku adresu.
-- **Windows:** Edge lub Chrome, „Zainstaluj stronę jako aplikację” (w Chrome i Edge działa też przycisk w aplikacji).
-- **Android:** Chrome, menu, „Dodaj do ekranu głównego”.
+**Monitoring prognoz na żywo** ([`kursy.monitoring`](src/kursy/monitoring.py)): prognozy na dzień, tydzień i miesiąc
+trafiają codziennie do `dane/dziennik_prognoz.csv`, zanim znany jest wynik. Po upływie horyzontu aplikacja pokazuje,
+jak często kurs zmieścił się w przedziale 80% i 95% (obok pokrycia z backtestu) oraz średni błąd modelu i prognozy naiwnej.
+Backtest liczony jest na historii, którą znał autor modelu; ten dziennik sprawdza model na danych naprawdę nowych.
+Prowadzony od 15 grudnia 2026 r.
 
-Aplikacja sama rozpoznaje urządzenie i pokazuje właściwą instrukcję na górze listy. Po pierwszym otwarciu działa bez internetu
-(service worker trzyma stronę i dane obu walut). Ustawienia są zapisywane osobno na każdym urządzeniu.
+Bez żadnej konfiguracji działają **progi w aplikacji** (sekcja „Mój próg kursu”): wpisujesz kurs, przy którym chcesz
+kupić albo sprzedać, a aplikacja przy otwarciu pokazuje, ile brakuje, i komunikat na górze, gdy kurs dojdzie do progu.
+Progi zapisują się w przeglądarce, osobno na każdym urządzeniu.
 
-## Przegląd kursu
+Przy każdym progu aplikacja podaje **szansę, że kurs go dotknie** w tydzień, miesiąc i 3 miesiące
+([`progi.ts`](web/src/progi.ts)). Każdą drogę kursu z historii od 2012 r. przykłada do dzisiejszego kursu,
+po przeskalowaniu do dzisiejszej zmienności (ta sama zmienność mieszana co w sekcji „Zmienność rynku”), bez średniego trendu.
+Sprawdzenie od grudnia 2017 r., co tydzień, progi 0,5–3% poniżej i powyżej kursu, tylko z danych sprzed danego dnia
+(`uv run python -m kursy.szansa_progu`):
 
-Pierwsza sekcja po poradzie: duży wykres kursu średniego z wypełnionym polem pod linią, za miesiąc, 3 miesiące,
-pół roku, rok, 5 lat albo od 2012 r., z kursem z danego dnia po najechaniu albo dotknięciu. Pod nim liczby okresu: zmiana, najniższy i najwyższy kurs z datami,
-średnia, położenie dzisiejszego kursu, dni wzrostu i spadku, największy dzienny ruch, zmienność w skali roku.
-Obok ostatnie 10 sesji z kupnem i sprzedażą i 12 miesięcy (średnia, zakres, zmiana). Funkcje: [`przeglad.ts`](web/src/przeglad.ts).
+| Horyzont | EUR: przewidywana | EUR: faktyczna | USD: przewidywana | USD: faktyczna |
+|---|---|---|---|---|
+| tydzień | 9,9% | 9,8% | 22,5% | 22,9% |
+| miesiąc | 28,3% | 27,4% | 48,9% | 48,9% |
+| 3 miesiące | 46,9% | 46,1% | 66,2% | 67,6% |
 
-<img src="docs/przeglad.jpg" width="320" alt="Przegląd kursu na telefonie">
+Bez skalowania zmiennością szansa była nieco zawyżona (EUR na miesiąc: 31% przy faktycznych 27%) i nie zależała
+od stanu rynku: 31% zarówno w spokojnych okresach (faktycznie 21%), jak i w nerwowych (faktycznie 39%).
+Po skalowaniu: 25% przy 21% w spokojnych i 36% przy 39% w nerwowych.
 
-## Utrzymanie
+Działa to też w drugą stronę: nad progami jest podpowiedź, do jakiego kursu w ciągu miesiąca kurs dojdzie z szansą
+około 50% (kwantyl najniższych albo najwyższych punktów tych samych dróg), z przyciskiem, który wpisuje go jako próg.
 
-Aplikacja nie ma serwera ani płatnych usług, więc nie ma czego wyłączyć za brak opłat. Co może się zepsuć i co wtedy:
+<img src="docs/prog.jpg" width="320" alt="Mój próg kursu z szansą dotknięcia progu i podpowiedzią, na telefonie">
 
-- **Automatyczna aktualizacja nie ruszy** (awaria GitHuba, zmiana API NBP): aplikacja dalej działa na ostatnich danych
-  i w nagłówku pokazuje ostrzeżenie, że brakuje sesji. GitHub wysyła wtedy mail o nieudanym przebiegu.
-- **Prawdziwy krach kursu** (ponad 5% w jeden dzień): kontrola skoku przepuszcza go, jeśli ten sam ruch widać
-  w drugiej tabeli NBP (A i C), więc aktualizacja nie stanie. Skok tylko w jednej tabeli nadal zatrzymuje publikację.
-- **Stare wersje akcji GitHub**: Dependabot raz w miesiącu proponuje aktualizację ([`dependabot.yml`](.github/dependabot.yml)).
-- **Wyłączenie harmonogramu**: GitHub wyłącza zaplanowane przebiegi w repozytoriach bez zmian przez 60 dni;
-  tu bot zapisuje dane w każdy dzień roboczy, więc repozytorium jest stale aktywne.
-- **Telefon**: aplikacja dodana do ekranu początkowego trzyma stronę i dane w pamięci urządzenia i odświeża je przy
-  otwarciu. Usunięcie danych przeglądarki kasuje tylko ustawienia (progi, kwotę, motyw), nie samą aplikację.
-
-## Na telefonie
-
-<img src="docs/telefon.jpg" width="320" alt="Widok na telefonie">
-
-## Power BI
-
-`uv run python -m kursy.eksport` zapisuje do `eksport/` (średnik, przecinek dziesiętny, UTF-8):
-`kursy.csv` (kurs średni, kupno, sprzedaż, marża dziennie), `sygnal.csv`, `prognozy.csv`, `backtest.csv`
-(metryki) i `backtest_prognozy.csv` (każda prognoza z backtestu z rzeczywistym kursem, do wykresu „prognoza a rzeczywistość”).
-Do tego tabele analiz z aplikacji w układzie długim: `czynniki_efekty.csv`, `czynniki_rozklad.csv`, `korelacje.csv`,
-`decyzje.csv`, `decyzje_sciezki.csv`, `zmiennosc.csv` i `kalibracja.csv`.
-Instrukcja raportu, miary DAX i motywy: [`powerbi/`](powerbi/INSTRUKCJA.md).
+Nagłówek mówi, kiedy będą następne kursy, i ostrzega, gdy w danych brakuje sesji (np. aplikacja otwarta offline).
+Kalendarz sesji NBP pomija weekendy i polskie święta, także ruchome (Wielkanoc liczona algorytmem Meeusa) i Wigilię
+od 2025 r. ([`kalendarz.ts`](web/src/kalendarz.ts)).
 
 ## Stan danych
 
@@ -386,3 +313,78 @@ Moduł: `src/kursy/stan_danych.py`, wynik w `index.json` (`stan_danych`).
 Kursy średnie (tabela A) i kupna/sprzedaży (tabela C) z [API NBP](https://api.nbp.pl). Historia od 2 stycznia 2012 r.
 Kontrola jakości oznacza prawdziwe zdarzenia rynkowe jako wyjątki: uwolnienie franka 15 stycznia 2015 r.
 i spadek korony norweskiej w marcu 2020 r.
+
+## Jak to działa
+
+```
+API NBP ──> kursy.dane ──> dane/kursy_a.csv, dane/kursy_c.csv (historia w repo)
+FRED, NBP ─> kursy.czynniki ──> dane/czynniki.csv (stopy, VIX, ropa, dolar, S&P 500, obligacje)
+                  │
+                  └─ kontrola jakości: błąd = czerwony przebieg w Actions
+kursy.budowa ──> web/public/dane/*.json (sygnał, prognozy, backtest, analizy, stan danych)
+             ├─> dane/dziennik_porad.csv ──> kursy.powiadomienia ──> ntfy (telefon)
+             └─> dane/dziennik_prognoz.csv (prognozy na żywo, rozliczane po terminie)
+web/ (Vite) ──> web/dist ──> GitHub Pages
+```
+
+Workflow [`aktualizacja`](.github/workflows/aktualizacja.yml) uruchamia się w dni robocze pięć razy, od wczesnego
+popołudnia do wieczora, bo GitHub potrafi opóźnić zaplanowane przebiegi o kilka godzin. Workflow [`testy`](.github/workflows/testy.yml) sprawdza każdy push.
+
+Service worker najpierw pyta sieć, a bez połączenia oddaje ostatnią zapisaną wersję, więc aplikacja otwiera się też offline.
+Czcionki (Bricolage Grotesque i IBM Plex Sans) są w paczce aplikacji, bez zapytań do zewnętrznych serwerów.
+
+## Uruchomienie
+
+```bash
+uv sync
+uv run pytest                      # testy Pythona
+uv run python -m kursy.dane        # dociągnięcie nowych kursów
+uv run python -m kursy.czynniki    # stopy procentowe, VIX, ropa, dolar
+uv run python -m kursy.budowa      # prognozy, backtest, JSON dla aplikacji (ok. 4 min)
+uv run python -m kursy.eksport     # CSV do Power BI w eksport/
+uv run python -m kursy.szansa_progu  # sprawdzenie szansy dotknięcia progu na historii
+
+cd web
+npm install
+npm test                           # testy aplikacji (Vitest)
+npm run dev                        # podgląd na http://localhost:5173
+```
+
+## Power BI
+
+`uv run python -m kursy.eksport` zapisuje do `eksport/` (średnik, przecinek dziesiętny, UTF-8):
+`kursy.csv` (kurs średni, kupno, sprzedaż, marża dziennie), `sygnal.csv`, `prognozy.csv`, `backtest.csv`
+(metryki) i `backtest_prognozy.csv` (każda prognoza z backtestu z rzeczywistym kursem, do wykresu „prognoza a rzeczywistość”).
+Do tego tabele analiz z aplikacji w układzie długim: `czynniki_efekty.csv`, `czynniki_rozklad.csv`, `korelacje.csv`,
+`decyzje.csv`, `decyzje_sciezki.csv`, `zmiennosc.csv` i `kalibracja.csv`.
+Instrukcja raportu, miary DAX i motywy: [`powerbi/`](powerbi/INSTRUKCJA.md).
+
+## Instalacja jako aplikacja
+
+Adres: https://maciej-bujalski.github.io/kursy-walut/ (na komputerze w aplikacji jest kod QR, który otwiera ją na telefonie).
+
+- **iPhone, iPad:** Safari, Udostępnij, „Do ekranu początkowego”.
+- **Mac:** Safari, Plik, „Dodaj do Docka”; w Chrome ikona instalacji w pasku adresu.
+- **Windows:** Edge lub Chrome, „Zainstaluj stronę jako aplikację” (w Chrome i Edge działa też przycisk w aplikacji).
+- **Android:** Chrome, menu, „Dodaj do ekranu głównego”.
+
+Aplikacja sama rozpoznaje urządzenie i pokazuje właściwą instrukcję na górze listy. Po pierwszym otwarciu działa bez internetu
+(service worker trzyma stronę i dane obu walut). Ustawienia są zapisywane osobno na każdym urządzeniu.
+
+## Na telefonie
+
+<img src="docs/telefon.jpg" width="320" alt="Widok na telefonie">
+
+## Utrzymanie
+
+Aplikacja nie ma serwera ani płatnych usług, więc nie ma czego wyłączyć za brak opłat. Co może się zepsuć i co wtedy:
+
+- **Automatyczna aktualizacja nie ruszy** (awaria GitHuba, zmiana API NBP): aplikacja dalej działa na ostatnich danych
+  i w nagłówku pokazuje ostrzeżenie, że brakuje sesji. GitHub wysyła wtedy mail o nieudanym przebiegu.
+- **Prawdziwy krach kursu** (ponad 5% w jeden dzień): kontrola skoku przepuszcza go, jeśli ten sam ruch widać
+  w drugiej tabeli NBP (A i C), więc aktualizacja nie stanie. Skok tylko w jednej tabeli nadal zatrzymuje publikację.
+- **Stare wersje akcji GitHub**: Dependabot raz w miesiącu proponuje aktualizację ([`dependabot.yml`](.github/dependabot.yml)).
+- **Wyłączenie harmonogramu**: GitHub wyłącza zaplanowane przebiegi w repozytoriach bez zmian przez 60 dni;
+  tu bot zapisuje dane w każdy dzień roboczy, więc repozytorium jest stale aktywne.
+- **Telefon**: aplikacja dodana do ekranu początkowego trzyma stronę i dane w pamięci urządzenia i odświeża je przy
+  otwarciu. Usunięcie danych przeglądarki kasuje tylko ustawienia (progi, kwotę, motyw), nie samą aplikację.
