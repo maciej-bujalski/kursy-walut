@@ -28,7 +28,7 @@ function ustawMotyw(m: "ciemny" | "jasny") {
   document.documentElement.dataset.motyw = m;
   localStorage.setItem("motyw", m);
   $("#motyw").textContent = m === "ciemny" ? "Jasny motyw" : "Ciemny motyw";
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", m === "ciemny" ? "#0f1a24" : "#f2f5f7");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", m === "ciemny" ? "#0c1a20" : "#f2f5f4");
   if (stan.waluta) rysujWykresy();
 }
 
@@ -533,11 +533,11 @@ function stanDanych() {
   sekcja.hidden = !sd;
   if (!sd) return;
   $("#zrodla-wniosek").textContent = wniosekStanuDanych(sd);
-  $("#zrodla-tabela").innerHTML = `<thead><tr><th>Dane</th><th>Źródło</th><th>Od roku</th><th>Ostatnia obserwacja</th>
-      <th>Opóźnienie</th><th>Stan</th></tr></thead>
+  $("#zrodla-tabela").innerHTML = `<thead><tr><th>Dane</th><th>Źródło</th><th>Od roku</th><th>Ostatnia</th>
+      <th>Stan</th></tr></thead>
     <tbody>${sd.zrodla.map((z) => `<tr><td>${z.opis}</td><td>${z.wydawca}</td><td class="liczba">${z.od.slice(0, 4)}</td>
-      <td class="liczba">${data(z.ostatnia)}</td><td>${opisOpoznienia(z.opoznienie)}</td>
-      <td><span class="stan stan-${z.status === "opóźnione" ? "zle" : "ok"}">${z.status}</span></td></tr>`).join("")}</tbody>`;
+      <td class="liczba">${z.ostatnia.slice(0, 4) === sd.zrodla[0].ostatnia.slice(0, 4) ? data(z.ostatnia, false) : data(z.ostatnia)}</td><td><span class="stan stan-${z.status === "opóźnione" ? "zle" : "ok"}">${z.opoznienie == null ? "przy decyzjach" : z.status}</span>
+      ${z.opoznienie == null ? "" : `<span class="opoznienie">${opisOpoznienia(z.opoznienie)}</span>`}</td></tr>`).join("")}</tbody>`;
   $("#kontrole").innerHTML = sd.kontrole.map((k) =>
     `<li class="${k.wynik ? "ok" : "zle"}"><span class="stan stan-${k.wynik ? "ok" : "zle"}">${k.wynik ? "zaliczona" : "problem"}</span>
       ${k.opis}${k.szczegoly ? ` <span class="przygaszony">(${k.szczegoly})</span>` : ""}</li>`).join("");
@@ -634,7 +634,12 @@ function spisSekcji() {
   const obs = new IntersectionObserver((wpisy) => {
     for (const w of wpisy) if (w.isIntersecting) {
       linki.forEach((a) => a.removeAttribute("aria-current"));
-      linki.get(w.target.id)?.setAttribute("aria-current", "true");
+      const a = linki.get(w.target.id);
+      a?.setAttribute("aria-current", "true");
+      // w poziomym pasku (telefon) przewin spis tak, zeby aktywna sekcja byla widoczna
+      const spis = a?.parentElement;
+      if (a && spis && spis.scrollWidth > spis.clientWidth)
+        spis.scrollTo({ left: a.offsetLeft - spis.clientWidth / 2 + a.offsetWidth / 2, behavior: "smooth" });
     }
   }, { rootMargin: "-30% 0px -60% 0px" });
   linki.forEach((_, id) => { const el = document.getElementById(id); if (el) obs.observe(el); });

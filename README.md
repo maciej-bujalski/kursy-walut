@@ -18,12 +18,12 @@ Nie ma serwera: dane i prognozy liczy co dzień GitHub Actions, a strona leży n
 
 | Obszar | Co pokazuje projekt |
 |---|---|
-| Inżynieria danych | przyrostowe pobieranie tabel A i C z API NBP (kawałki po 93 dni, ponawianie przy błędach), historia od 2012 r. w CSV, kontrola jakości (duplikaty, luki, skoki kursu, kupno < sprzedaż), harmonogram w GitHub Actions, wdrożenie na Pages |
+| Inżynieria danych | przyrostowe pobieranie tabel A i C z API NBP (kawałki po 93 dni, ponawianie przy błędach), historia od 2012 r. w CSV, kontrola jakości (duplikaty, luki, skoki kursu, kupno < sprzedaż), harmonogram w GitHub Actions, wdrożenie na Pages, **monitoring świeżości 11 źródeł** z progiem opóźnienia dla każdego |
 | Analiza danych | położenie kursu (percentyle, rozkład z roku), odchylenie od średnich, marża kantoru NBP, efekt dnia tygodnia, ocena „czy czekanie na niski kurs pomagało”, **wpływ czynników rynkowych** (regresja z błędami Neweya-Westa, rozkład zmiany kursu, korelacje kroczące, scenariusze), **reakcja na decyzje RPP, EBC i Fed** (badanie zdarzeń z testem odporności), **zmienność EWMA i kalibracja przedziałów wg warunków na rynku** |
-| Modelowanie | 8 modeli prognoz (w tym 2 na 15 czynnikach rynkowych), backtest z przesuwanym punktem startu, test Diebolda-Mariano z poprawką Neweya-Westa, kalibracja przedziałów niepewności |
-| Monitoring modelu | dziennik porad: każda porada zapisana z kursem i rozliczona po miesiącu na prawdziwych danych, nie tylko w backteście; powiadomienia na telefon (ntfy) o zmianie porady i przekroczeniu progu |
-| Aplikacja | statyczna PWA (Vite + TypeScript), wykresy SVG bez bibliotek, ciemny i jasny motyw, układ na telefon, tablet i komputer, tryb offline |
-| Power BI | `uv run python -m kursy.eksport`: tabele CSV gotowe do raportu |
+| Modelowanie | 8 modeli prognoz (w tym 2 na 15 czynnikach rynkowych), backtest z przesuwanym punktem startu, test Diebolda-Mariano z poprawką Neweya-Westa, kalibracja przedziałów niepewności, **szansa dotknięcia progu kursu** (symulacja historyczna skalowana zmiennością, sprawdzona na danych sprzed każdego dnia) |
+| Monitoring modelu | dziennik porad i prognoz: każda porada i przedział zapisane z kursem i rozliczone po terminie na prawdziwych danych, nie tylko w backteście; powiadomienia na telefon (ntfy) o zmianie porady i przekroczeniu progu |
+| Aplikacja | statyczna PWA (Vite + TypeScript), wykresy SVG bez bibliotek, ciemny i jasny motyw, układ na telefon, tablet i komputer (na telefonie przyklejony pasek sekcji), tryb offline, instalacja z ikoną |
+| Power BI | `uv run python -m kursy.eksport`: 13 tabel CSV (kursy, prognozy, backtest, czynniki, decyzje, zmienność) i instrukcja raportu |
 
 ## Waluty
 
@@ -187,6 +187,8 @@ Po skalowaniu: 25% przy 21% w spokojnych i 36% przy 39% w nerwowych.
 
 Działa to też w drugą stronę: nad progami jest podpowiedź, do jakiego kursu w ciągu miesiąca kurs dojdzie z szansą
 około 50% (kwantyl najniższych albo najwyższych punktów tych samych dróg), z przyciskiem, który wpisuje go jako próg.
+
+<img src="docs/prog.jpg" width="320" alt="Mój próg kursu z szansą dotknięcia progu i podpowiedzią, na telefonie">
 
 Nagłówek mówi, kiedy będą następne kursy, i ostrzega, gdy w danych brakuje sesji (np. aplikacja otwarta offline).
 Kalendarz sesji NBP pomija weekendy i polskie święta, także ruchome (Wielkanoc liczona algorytmem Meeusa) i Wigilię
@@ -353,6 +355,8 @@ dzień lub dwa później, a kurs euro do dolara (DEXUSEU) FRED publikuje raz w t
 Pod tabelą jest 6 kontroli jakości: duplikaty, kursy dodatnie, kupno niższe niż sprzedaż, dzienne skoki do 5%,
 przerwy do 10 dni i te same dni w tabelach A i C. Pierwsze pięć zatrzymuje też automatyczną aktualizację.
 Moduł: `src/kursy/stan_danych.py`, wynik w `index.json` (`stan_danych`).
+
+<img src="docs/zrodla.jpg" width="320" alt="Sekcja Skąd są dane na telefonie">
 
 ## Dane
 
