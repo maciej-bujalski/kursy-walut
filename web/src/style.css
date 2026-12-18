@@ -309,3 +309,6 @@ summary { cursor: pointer; font-weight: 500; }
 .liczby-okresu small { display: block; font-size: 12px; font-weight: 400; color: var(--przygaszony); }
 .l-kupno { background: var(--kupno); height: 2px !important; vertical-align: 3px !important; }
 .l-sprzedaz { background: var(--sprzedaz); height: 2px !important; vertical-align: 3px !important; }
+.panel-wykresu { background: var(--tafla); border: 1px solid var(--linia); border-radius: 16px; padding: 14px 10px 4px; margin: 10px 0 18px; }
+.panel-wykresu .wykres { margin: 0; }
+@media (max-width: 600px) { .panel-wykresu { padding: 10px 4px 2px; margin-left: -8px; margin-right: -8px; } }

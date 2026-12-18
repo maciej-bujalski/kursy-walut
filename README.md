@@ -336,8 +336,8 @@ Aplikacja sama rozpoznaje urządzenie i pokazuje właściwą instrukcję na gór
 
 ## Przegląd kursu
 
-Pierwsza sekcja po poradzie: wykres kursu średniego za miesiąc, 3 miesiące, pół roku, rok, 5 lat albo od 2012 r.
-(do roku z kupnem i sprzedażą z tabeli C), a pod nim liczby okresu: zmiana, najniższy i najwyższy kurs z datami,
+Pierwsza sekcja po poradzie: duży wykres kursu średniego z wypełnionym polem pod linią, za miesiąc, 3 miesiące,
+pół roku, rok, 5 lat albo od 2012 r., z kursem z danego dnia po najechaniu albo dotknięciu. Pod nim liczby okresu: zmiana, najniższy i najwyższy kurs z datami,
 średnia, położenie dzisiejszego kursu, dni wzrostu i spadku, największy dzienny ruch, zmienność w skali roku.
 Obok ostatnie 10 sesji z kupnem i sprzedażą i 12 miesięcy (średnia, zakres, zmiana). Funkcje: [`przeglad.ts`](web/src/przeglad.ts).
 

@@ -315,20 +315,12 @@ function przegladKursu() {
 function rysujPrzeglad() {
   const w = stan.waluta!;
   const o = wytnij(w.historia, zakresPrzegladu);
-  const linie: Linia[] = [{ nazwa: "Kurs średni", kolor: "var(--seria)", x: o.daty.map(czas), y: o.kurs }];
-  // kupno i sprzedaz z tabeli C sa w danych za ostatni rok: pokazuje je, gdy okres sie w nim miesci
-  const c = w.tabela_c;
-  const zC = zakresPrzegladu != null && zakresPrzegladu <= 12 && c.daty.length > 0;
-  if (zC) {
-    const i = c.daty.findIndex((d) => d >= o.daty[0]);
-    const od = i < 0 ? c.daty.length : i;
-    linie.push({ nazwa: "Sprzedaż", kolor: "var(--sprzedaz)", x: c.daty.slice(od).map(czas), y: c.sprzedaz.slice(od) },
-      { nazwa: "Kupno", kolor: "var(--kupno)", x: c.daty.slice(od).map(czas), y: c.kupno.slice(od) });
-  }
-  $("#przeglad-legenda").innerHTML = `<span><i class="l-seria"></i>kurs średni NBP</span>` +
-    (zC ? `<span><i class="l-sprzedaz"></i>sprzedaż (tabela C)</span><span><i class="l-kupno"></i>kupno (tabela C)</span>` : "");
-  rysuj($("#wykres-przegladu"), { linie, formatY: (v, miejsca) => liczba(v, miejsca),
-    opis: `Kurs ${w.kod} w wybranym okresie` });
+  const kontener = $("#wykres-przegladu");
+  rysuj(kontener, {
+    linie: [{ nazwa: "Kurs średni", kolor: "var(--seria)", x: o.daty.map(czas), y: o.kurs, wypelnienie: true }],
+    formatY: (v, miejsca) => liczba(v, miejsca), wysokosc: kontener.clientWidth < 560 ? 320 : 440,
+    opis: `Kurs średni ${w.kod} w wybranym okresie`,
+  });
 }
 
 function prognozy() {

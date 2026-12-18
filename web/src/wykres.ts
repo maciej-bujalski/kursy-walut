@@ -9,6 +9,7 @@ export interface Linia {
   y: number[];
   przerywana?: boolean;
   etykieta?: boolean; // podpis nazwy przy koncu linii
+  wypelnienie?: boolean; // pole pod linia, gradient od koloru linii do przezroczystosci
 }
 
 export interface Pasmo {
@@ -30,6 +31,7 @@ export interface Opcje {
 }
 
 const NS = "http://www.w3.org/2000/svg";
+let licznikGradientow = 0;
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 function el<K extends keyof SVGElementTagNameMap>(nazwa: K, atr: Record<string, string | number>) {
@@ -42,7 +44,7 @@ function znacznikiCzasu(t0: number, t1: number, szer: number): number[] {
   const dni = (t1 - t0) / 864e5;
   const maks = Math.max(2, Math.floor(szer / 90));
   const kroki = [1, 2, 3, 6, 12, 24, 36];
-  const miesiace = kroki.find((k) => dni / 30.4 / k <= maks) ?? 48;
+  const miesiace = kroki.find((k) => dni / 30.4 / k <= maks + 0.1) ?? 48; // rok to 12,0x miesiaca: bez zapasu wypadal krok 12
   const d = new Date(t0);
   d.setUTCDate(1);
   d.setUTCMonth(d.getUTCMonth() + 1);
@@ -58,7 +60,8 @@ function znacznikiCzasu(t0: number, t1: number, szer: number): number[] {
 export function rysuj(kontener: HTMLElement, o: Opcje): void {
   const szer = Math.max(280, kontener.clientWidth);
   const wys = o.wysokosc ?? (szer < 560 ? 240 : 320);
-  const m = { g: 12, p: szer < 560 ? 54 : 74, d: 28, l: 48 };
+  const zEtykietami = o.linie.some((l) => l.etykieta); // miejsce po prawej tylko na podpisy linii
+  const m = { g: 12, p: zEtykietami ? (szer < 560 ? 54 : 74) : 16, d: 28, l: 48 };
   kontener.innerHTML = "";
   kontener.style.position = "relative";
 
@@ -96,6 +99,17 @@ export function rysuj(kontener: HTMLElement, o: Opcje): void {
   const etykiety: { y: number; tekst: string }[] = [];
   for (const l of o.linie) {
     const d = l.x.map((x, i) => `${i ? "L" : "M"}${sx(x).toFixed(1)},${sy(l.y[i]).toFixed(1)}`).join("");
+    if (l.wypelnienie && l.x.length > 1) {
+      const id = `pole-${++licznikGradientow}`;
+      const grad = el("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+      grad.append(el("stop", { offset: "0%", "stop-color": l.kolor, "stop-opacity": 0.42 }),
+        el("stop", { offset: "100%", "stop-color": l.kolor, "stop-opacity": 0.03 }));
+      const defs = el("defs", {});
+      defs.append(grad);
+      const dol = sy(znY[0]).toFixed(1);
+      svg.append(defs, el("path", { d: `${d}L${sx(l.x[l.x.length - 1]).toFixed(1)},${dol}L${sx(l.x[0]).toFixed(1)},${dol}Z`,
+        fill: `url(#${id})`, stroke: "none" }));
+    }
     svg.append(el("path", { d, fill: "none", stroke: l.kolor, "stroke-width": 2, "stroke-linejoin": "round",
       "stroke-dasharray": l.przerywana ? "5 4" : "none" }));
     if (l.etykieta) etykiety.push({ y: sy(l.y[l.y.length - 1]), tekst: l.nazwa });
