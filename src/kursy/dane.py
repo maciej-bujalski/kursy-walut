@@ -65,6 +65,30 @@ def sprawdz(df: pd.DataFrame, wyjatki: set[tuple[str, str]] | None = None) -> li
     return problemy
 
 
+def _srodek(df: pd.DataFrame) -> pd.Series:
+    return df["kurs"] if "kurs" in df else (df["kupno"] + df["sprzedaz"]) / 2
+
+
+def potwierdzone_skoki(df: pd.DataFrame, inna: pd.DataFrame, dni: int = 4) -> set[tuple[str, str]]:
+    """Skoki z `df`, ktore widac tez w drugiej tabeli NBP: to prawdziwy ruch rynku, a nie blad danych.
+
+    Tabela C ma inna godzine publikacji niz A, wiec ten sam ruch bywa w niej dzien wczesniej albo pozniej:
+    szukam w `inna` zmiany w te sama strone, o co najmniej polowe progu, w ciagu `dni` dni kalendarzowych.
+    Dzieki temu prawdziwy krach nie zatrzyma aktualizacji na zawsze, a pomylka w jednej tabeli nadal tak."""
+    def zmiany(d: pd.DataFrame) -> pd.DataFrame:
+        d = d.drop_duplicates(["data", "waluta"]).sort_values("data").assign(srodek=_srodek)
+        d["zmiana"] = d.groupby("waluta")["srodek"].pct_change()
+        return d.dropna(subset=["zmiana"])
+
+    z, w = zmiany(df), zmiany(inna)
+    wynik = set()
+    for r in z[z["zmiana"].abs() > MAKS_SKOK].itertuples():
+        druga = w[(w["waluta"] == r.waluta) & ((w["data"] - r.data).abs() <= pd.Timedelta(days=dni))]
+        if ((druga["zmiana"] * r.zmiana > 0) & (druga["zmiana"].abs() > MAKS_SKOK / 2)).any():
+            wynik.add((r.waluta, r.data.date().isoformat()))
+    return wynik
+
+
 # Prawdziwe, znane zdarzenia rynkowe: nie traktujemy ich jak bledu danych.
 ZNANE_SKOKI = {
     ("CHF", "2015-01-15"),  # SNB porzuca minimalny kurs EUR/CHF
@@ -85,7 +109,7 @@ def aktualizuj(
     """Dociaga brakujace dni tabel A i C, zapisuje CSV i zwraca krotki raport."""
     waluty = waluty or list(WALUTY)
     Path(katalog).mkdir(parents=True, exist_ok=True)
-    raport = {}
+    raport, tabele = {}, {}
     for typ in ("a", "c"):
         stare = wczytaj(katalog, typ)
         brakujace = set(waluty) - set(stare["waluta"])
@@ -96,11 +120,14 @@ def aktualizuj(
         nowe = pobierz(typ, od, dzis, waluty) if od <= dzis else stare.iloc[0:0]
         df = scal(stare, nowe)
         df.to_csv(sciezka(katalog, typ), index=False, float_format="%.6g")
+        tabele[typ] = df
         raport[typ] = {
             "nowe": len(df) - len(stare),
             "ostatnia_data": df["data"].max().date().isoformat() if not df.empty else None,
-            "problemy": sprawdz(df, ZNANE_SKOKI),
         }
+    for typ, inny in (("a", "c"), ("c", "a")):
+        wyjatki = ZNANE_SKOKI | potwierdzone_skoki(tabele[typ], tabele[inny])
+        raport[typ]["problemy"] = sprawdz(tabele[typ], wyjatki)
     return raport
 
 

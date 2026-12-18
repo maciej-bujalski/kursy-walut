@@ -9,7 +9,7 @@ z FRED (DEXUSEU) jest publikowany raz w tygodniu, w poniedzialek, za poprzedni t
 import numpy as np
 import pandas as pd
 
-from kursy.dane import MAKS_PRZERWA_DNI, MAKS_SKOK, ZNANE_SKOKI
+from kursy.dane import MAKS_PRZERWA_DNI, MAKS_SKOK, ZNANE_SKOKI, potwierdzone_skoki
 
 # klucz -> (opis, wydawca, dozwolone opoznienie w sesjach; None = seria zmienia sie tylko przy decyzjach)
 ZRODLA: dict[str, tuple[str, str, int | None]] = {
@@ -76,16 +76,17 @@ def kontrole(a: pd.DataFrame, c: pd.DataFrame) -> list[dict]:
           [f"{w.waluta}: {w.data.date().isoformat()}" for w in zle.itertuples()])
 
     skoki, przerwy = [], []
+    wyjatki = ZNANE_SKOKI | potwierdzone_skoki(a, c)
     for waluta, g in a.drop_duplicates(["data", "waluta"]).sort_values("data").groupby("waluta"):
         zmiana = g["kurs"].pct_change().abs()
         for i in g.index[zmiana > MAKS_SKOK]:
             dzien = g.loc[i, "data"].date().isoformat()
-            if (waluta, dzien) not in ZNANE_SKOKI:
+            if (waluta, dzien) not in wyjatki:
                 skoki.append(f"{waluta}: {_proc(zmiana[i])} w dniu {dzien}")
         dni = g["data"].diff().dt.days
         if (dni > MAKS_PRZERWA_DNI).any():
             przerwy.append(f"{waluta}: {int(dni.max())} dni bez notowań")
-    dodaj("skoki", f"Dzienna zmiana kursu średniego do {_proc(MAKS_SKOK)}", skoki)
+    dodaj("skoki", f"Dzienna zmiana kursu średniego do {_proc(MAKS_SKOK)} albo potwierdzona w tabeli C", skoki)
     dodaj("przerwy", f"Przerwy w notowaniach do {MAKS_PRZERWA_DNI} dni", przerwy)
 
     roznica = []

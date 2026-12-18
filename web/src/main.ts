@@ -5,7 +5,7 @@ import "@fontsource-variable/bricolage-grotesque/standard.css";
 import "./style.css";
 
 import type { Indeks, Waluta, WierszBacktestu } from "./typy";
-import { data, liczba, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, wniosekMonitoringu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
+import { data, liczba, miesiacRok, wniosekDniTygodnia, wniosekStrategii, opisOceny, procent, szansa, wniosekBacktestu, wniosekMonitoringu, zdanieKupujacy, zdanieSprzedajacy } from "./teksty";
 import { rysuj, type Linia, type Pasmo } from "./wykres";
 import { czytajKwote, czytajMarze, przelicz, type Strona } from "./kalkulator";
 import { dodajSesje, opisSwiezosci } from "./kalendarz";
@@ -14,6 +14,7 @@ import { kierunekCzynnika, opisCzynnika, wartoscCzynnika } from "./wskazanie";
 import { INSTRUKCJE, kolejnosc, platforma } from "./instalacja";
 import { ruchCzynnika, scenariusz, wniosekDecyzji, wniosekZmiennosci, wodospad, zdanieRozkladu } from "./wplyw";
 import { opisOpoznienia, wniosekStanuDanych } from "./stanDanych";
+import { miesiace, ostatnieSesje, statystyki, wytnij } from "./przeglad";
 import { svgDecyzji, svgEfekty, svgKalibracji, svgRozkladu, svgWodospad } from "./svg";
 
 type Widok = "krotko" | "dlugo";
@@ -266,6 +267,68 @@ function rysujWykresy() {
     ],
     formatY: (v, miejsca) => liczba(v, miejsca), wysokosc: 220, opis: `Kupno i sprzedaż ${w.kod} w tabeli C NBP z ostatniego roku`,
   });
+}
+
+// Przeglad kursu: wybrany okres na wykresie, liczby okresu, ostatnie sesje i miesiace.
+let zakresPrzegladu: number | null = Number(localStorage.getItem("zakres") ?? 3) || null;
+const NAZWY_ZAKRESU: Record<string, string> = { "1": "W ostatnim miesiącu", "3": "W ostatnich 3 miesiącach",
+  "6": "W ostatnim półroczu", "12": "W ostatnim roku", "60": "W ostatnich 5 latach", "": "Od 2012 roku" };
+
+function przegladKursu() {
+  const w = stan.waluta!;
+  document.querySelectorAll<HTMLButtonElement>("[data-zakres]").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.zakres === String(zakresPrzegladu ?? ""))));
+  const o = wytnij(w.historia, zakresPrzegladu);
+  const s = statystyki(o.daty, o.kurs);
+  const okres = NAZWY_ZAKRESU[String(zakresPrzegladu ?? "")];
+  // euro: rodzaj nijaki (zdrozalo), dolar: meski (zdrozal)
+  const [podmiot, koncowka] = w.kod === "EUR" ? ["euro", "o"] : w.kod === "USD" ? ["dolar", ""] : [`kurs ${w.kod}`, ""];
+  $("#przeglad-wniosek").textContent = Math.abs(s.zmianaProc) < 0.005
+    ? `${okres} kurs ${w.kod} się nie zmienił.`
+    : `${okres} ${podmiot} ${s.zmiana > 0 ? "zdrożał" : "staniał"}${koncowka} o ${procent(Math.abs(s.zmianaProc), 2)}: z ${zl(s.poczatek)} do ${zl(s.koniec)} zł.`;
+  const pole = (etykieta: string, wartosc: string, dopisek = "") =>
+    `<div><dt>${etykieta}</dt><dd>${wartosc}${dopisek ? `<small>${dopisek}</small>` : ""}</dd></div>`;
+  $("#przeglad-liczby").innerHTML = [
+    pole("Zmiana", `${s.zmiana > 0 ? "+" : ""}${zl(s.zmiana)} zł`, procent(s.zmianaProc, 2, true)),
+    pole("Najniżej", `${zl(s.min.kurs)} zł`, data(s.min.data)),
+    pole("Najwyżej", `${zl(s.max.kurs)} zł`, data(s.max.data)),
+    pole("Średnio", `${zl(s.srednia)} zł`, `${liczba(s.sesji, 0)} sesji`),
+    pole("Dziś drożej niż", procent(s.drozejNizProc, 0), "sesji z okresu"),
+    pole("Dni wzrostu / spadku", `${s.wzrosty} / ${s.spadki}`),
+    pole("Największy wzrost", procent(s.najwiekszyWzrost.proc, 2, true), data(s.najwiekszyWzrost.data)),
+    pole("Największy spadek", procent(s.najwiekszySpadek.proc, 2, true), data(s.najwiekszySpadek.data)),
+    pole("Zmienność", procent(s.zmiennoscRoczna, 1), "w skali roku"),
+  ].join("");
+  const sesje = ostatnieSesje(w.historia, w.tabela_c, 10);
+  const pr = (v: number | null) => (v == null ? "–" : procent(v, 2, true));
+  $("#ostatnie-sesje").innerHTML = `<thead><tr><th>Dzień</th><th>Średni</th><th>Zmiana</th><th>Kupno</th><th>Sprzedaż</th></tr></thead>
+    <tbody>${sesje.map((x) => `<tr><td>${data(x.data, false)}</td><td class="liczba">${zl(x.kurs)}</td>
+      <td class="liczba">${pr(x.zmianaProc)}</td><td class="liczba">${x.kupno == null ? "–" : zl(x.kupno)}</td>
+      <td class="liczba">${x.sprzedaz == null ? "–" : zl(x.sprzedaz)}</td></tr>`).join("")}</tbody>`;
+  $("#miesiace").innerHTML = `<thead><tr><th>Miesiąc</th><th>Średnio</th><th>Od – do</th><th>Zmiana</th></tr></thead>
+    <tbody>${miesiace(w.historia.daty, w.historia.kurs, 12).map((m) => `<tr><td>${miesiacRok(m.miesiac + "-01")}</td>
+      <td class="liczba">${zl(m.srednia)}</td><td class="liczba">${zl(m.min)} – ${zl(m.max)}</td>
+      <td class="liczba">${pr(m.zmianaProc)}</td></tr>`).join("")}</tbody>`;
+  rysujPrzeglad();
+}
+
+function rysujPrzeglad() {
+  const w = stan.waluta!;
+  const o = wytnij(w.historia, zakresPrzegladu);
+  const linie: Linia[] = [{ nazwa: "Kurs średni", kolor: "var(--seria)", x: o.daty.map(czas), y: o.kurs }];
+  // kupno i sprzedaz z tabeli C sa w danych za ostatni rok: pokazuje je, gdy okres sie w nim miesci
+  const c = w.tabela_c;
+  const zC = zakresPrzegladu != null && zakresPrzegladu <= 12 && c.daty.length > 0;
+  if (zC) {
+    const i = c.daty.findIndex((d) => d >= o.daty[0]);
+    const od = i < 0 ? c.daty.length : i;
+    linie.push({ nazwa: "Sprzedaż", kolor: "var(--sprzedaz)", x: c.daty.slice(od).map(czas), y: c.sprzedaz.slice(od) },
+      { nazwa: "Kupno", kolor: "var(--kupno)", x: c.daty.slice(od).map(czas), y: c.kupno.slice(od) });
+  }
+  $("#przeglad-legenda").innerHTML = `<span><i class="l-seria"></i>kurs średni NBP</span>` +
+    (zC ? `<span><i class="l-sprzedaz"></i>sprzedaż (tabela C)</span><span><i class="l-kupno"></i>kupno (tabela C)</span>` : "");
+  rysuj($("#wykres-przegladu"), { linie, formatY: (v, miejsca) => liczba(v, miejsca),
+    opis: `Kurs ${w.kod} w wybranym okresie` });
 }
 
 function prognozy() {
@@ -560,6 +623,7 @@ async function wybierz(kod: string) {
   history.replaceState(null, "", `#${kod}`);
   listaWalut();
   hero();
+  przegladKursu();
   sygnal();
   wskazanie();
   mojProg();
@@ -689,6 +753,13 @@ async function start() {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-ustaw-prog]");
     if (b) ustawProg(b.dataset.ustawProg as "kupno_ponizej" | "sprzedaz_powyzej", b.dataset.wartosc!.replace(".", ","));
   });
+  $("#zakres-przegladu").addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-zakres]");
+    if (!b) return;
+    zakresPrzegladu = b.dataset.zakres ? Number(b.dataset.zakres) : null;
+    localStorage.setItem("zakres", b.dataset.zakres ?? "");
+    przegladKursu();
+  });
   $("#scenariusz-suwaki").addEventListener("input", liczScenariusz);
   $("#scenariusz-suwaki").addEventListener("click", (e) => {
     if ((e.target as HTMLElement).id !== "scenariusz-zeruj") return;
@@ -702,6 +773,7 @@ async function start() {
     czekaj = window.setTimeout(() => {
       if (!stan.waluta) return;
       rysujWykresy();
+      rysujPrzeglad();
       rysujWplyw();
       rysujKorelacje();
       rysujDecyzje();

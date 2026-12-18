@@ -45,6 +45,7 @@
 
   <div class="uklad">
     <nav class="spis" aria-label="Sekcje strony">
+      <a href="#przeglad">Przegląd kursu</a>
       <a href="#dlaczego">Dlaczego taka porada</a>
       <a href="#prognoza">Kurs i prognoza</a>
       <a href="#wplyw">Co rusza kursem</a>
@@ -59,6 +60,34 @@
       <a href="#instalacja">Na innych urządzeniach</a>
     </nav>
     <main id="tresc">
+    <section class="sekcja" id="przeglad" aria-labelledby="t-przeglad">
+      <h2 id="t-przeglad">Przegląd kursu</h2>
+      <div id="zakres-przegladu" class="przelacznik" role="group" aria-label="Okres">
+        <button type="button" data-zakres="1">Miesiąc</button>
+        <button type="button" data-zakres="3">3 miesiące</button>
+        <button type="button" data-zakres="6">Pół roku</button>
+        <button type="button" data-zakres="12">Rok</button>
+        <button type="button" data-zakres="60">5 lat</button>
+        <button type="button" data-zakres="">Od 2012</button>
+      </div>
+      <p id="przeglad-wniosek" class="wniosek-duzy"></p>
+      <div id="wykres-przegladu" class="wykres"></div>
+      <p id="przeglad-legenda" class="legenda"></p>
+      <dl id="przeglad-liczby" class="liczby-okresu"></dl>
+      <div class="dwie-kolumny">
+        <div>
+          <h3 class="podtytul">Ostatnie sesje</h3>
+          <div class="przewijana"><table id="ostatnie-sesje" class="tabela"></table></div>
+        </div>
+        <div>
+          <h3 class="podtytul">Miesiąc po miesiącu</h3>
+          <div class="przewijana"><table id="miesiace" class="tabela"></table></div>
+        </div>
+      </div>
+      <p class="male">Kurs średni NBP z każdej sesji. Kupno i sprzedaż to kursy z tabeli C NBP, dostępne w aplikacji za ostatni rok.
+        Zmiana w okresie liczona od ostatniej sesji sprzed jego początku. Zmienność: odchylenie dziennych zmian w skali roku.</p>
+    </section>
+
     <section class="sekcja" id="dlaczego" aria-labelledby="t-dlaczego">
       <h2 id="t-dlaczego">Dlaczego taka porada</h2>
       <div id="wskazanie"></div>

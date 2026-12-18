@@ -62,3 +62,21 @@ def test_aktualizuj_pobiera_od_dnia_po_ostatnim(tmp_path):
     a = dane.wczytaj(tmp_path, "a")
     assert list(a["kurs"]) == [4.0, 4.1]
     assert raport["a"]["nowe"] == 1
+
+
+def test_skok_potwierdzony_druga_tabela_nie_blokuje_aktualizacji():
+    # prawdziwy krach: kurs sredni (A) i kupno/sprzedaz (C, dzien pozniej) skacza o 8% w te sama strone
+    a = _df([("2026-03-02", "EUR", 4.0), ("2026-03-03", "EUR", 4.32), ("2026-03-04", "EUR", 4.33)])
+    c = _df([("2026-03-02", "EUR", 3.96, 4.04), ("2026-03-03", "EUR", 3.97, 4.05), ("2026-03-04", "EUR", 4.28, 4.36)],
+            kolumny=("data", "waluta", "kupno", "sprzedaz"))
+    assert dane.potwierdzone_skoki(a, c) == {("EUR", "2026-03-03")}
+    assert dane.potwierdzone_skoki(c, a) == {("EUR", "2026-03-04")}
+    assert dane.sprawdz(a, dane.ZNANE_SKOKI | dane.potwierdzone_skoki(a, c)) == []
+
+
+def test_skok_tylko_w_jednej_tabeli_to_nadal_blad_danych():
+    a = _df([("2026-03-02", "EUR", 4.0), ("2026-03-03", "EUR", 4.32), ("2026-03-04", "EUR", 4.01)])
+    c = _df([("2026-03-02", "EUR", 3.96, 4.04), ("2026-03-03", "EUR", 3.97, 4.05), ("2026-03-04", "EUR", 3.97, 4.05)],
+            kolumny=("data", "waluta", "kupno", "sprzedaz"))
+    assert dane.potwierdzone_skoki(a, c) == set()
+    assert any("skok" in p for p in dane.sprawdz(a, dane.ZNANE_SKOKI | dane.potwierdzone_skoki(a, c)))

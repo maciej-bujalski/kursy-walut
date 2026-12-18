@@ -334,6 +334,29 @@ Adres: https://maciej-bujalski.github.io/kursy-walut/ (na komputerze w aplikacji
 Aplikacja sama rozpoznaje urządzenie i pokazuje właściwą instrukcję na górze listy. Po pierwszym otwarciu działa bez internetu
 (service worker trzyma stronę i dane obu walut). Ustawienia są zapisywane osobno na każdym urządzeniu.
 
+## Przegląd kursu
+
+Pierwsza sekcja po poradzie: wykres kursu średniego za miesiąc, 3 miesiące, pół roku, rok, 5 lat albo od 2012 r.
+(do roku z kupnem i sprzedażą z tabeli C), a pod nim liczby okresu: zmiana, najniższy i najwyższy kurs z datami,
+średnia, położenie dzisiejszego kursu, dni wzrostu i spadku, największy dzienny ruch, zmienność w skali roku.
+Obok ostatnie 10 sesji z kupnem i sprzedażą i 12 miesięcy (średnia, zakres, zmiana). Funkcje: [`przeglad.ts`](web/src/przeglad.ts).
+
+<img src="docs/przeglad.jpg" width="320" alt="Przegląd kursu na telefonie">
+
+## Utrzymanie
+
+Aplikacja nie ma serwera ani płatnych usług, więc nie ma czego wyłączyć za brak opłat. Co może się zepsuć i co wtedy:
+
+- **Automatyczna aktualizacja nie ruszy** (awaria GitHuba, zmiana API NBP): aplikacja dalej działa na ostatnich danych
+  i w nagłówku pokazuje ostrzeżenie, że brakuje sesji. GitHub wysyła wtedy mail o nieudanym przebiegu.
+- **Prawdziwy krach kursu** (ponad 5% w jeden dzień): kontrola skoku przepuszcza go, jeśli ten sam ruch widać
+  w drugiej tabeli NBP (A i C), więc aktualizacja nie stanie. Skok tylko w jednej tabeli nadal zatrzymuje publikację.
+- **Stare wersje akcji GitHub**: Dependabot raz w miesiącu proponuje aktualizację ([`dependabot.yml`](.github/dependabot.yml)).
+- **Wyłączenie harmonogramu**: GitHub wyłącza zaplanowane przebiegi w repozytoriach bez zmian przez 60 dni;
+  tu bot zapisuje dane w każdy dzień roboczy, więc repozytorium jest stale aktywne.
+- **Telefon**: aplikacja dodana do ekranu początkowego trzyma stronę i dane w pamięci urządzenia i odświeża je przy
+  otwarciu. Usunięcie danych przeglądarki kasuje tylko ustawienia (progi, kwotę, motyw), nie samą aplikację.
+
 ## Na telefonie
 
 <img src="docs/telefon.jpg" width="320" alt="Widok na telefonie">

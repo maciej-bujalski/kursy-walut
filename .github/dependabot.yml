@@ -1,0 +1,8 @@
+# Raz w miesiacu sprawdza nowe wersje akcji GitHub (checkout, setup-uv, Pages).
+# Stare wersje akcji GitHub z czasem wylacza, a wtedy codzienna aktualizacja by stanela.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
