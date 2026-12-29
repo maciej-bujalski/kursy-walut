@@ -39,3 +39,7 @@ data,waluta,strona,poziom,haslo,kurs,p_spadku
 2026-12-28,EUR,sprzedaz,teraz,Raczej teraz,4.4261,64.0
 2026-12-28,USD,kupno,czekaj,Wstrzymaj się na razie,4.1433,55.5
 2026-12-28,USD,sprzedaz,teraz,Teraz to dobry moment na wymianę,4.1433,55.5
+2026-12-29,EUR,kupno,czekaj,Raczej wstrzymaj się,4.4313,62.8
+2026-12-29,EUR,sprzedaz,teraz,Raczej teraz,4.4313,62.8
+2026-12-29,USD,kupno,czekaj,Wstrzymaj się na razie,4.1538,56.4
+2026-12-29,USD,sprzedaz,teraz,Teraz to dobry moment na wymianę,4.1538,56.4
